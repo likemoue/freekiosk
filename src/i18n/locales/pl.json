@@ -80,7 +80,7 @@
       "mute": "Wycisz filmy",
       "muteHint": "Odtwarzaj wszystkie filmy bez dźwięku",
       "defaultDuration": "Domyślny czas wyświetlania obrazu (sekundy)",
-      "defaultDurationHint": "Jak długo wyświetlać każdy obraz (1-3600 s). Powyżej można ustawić czas dla każdego obrazu."
+      "defaultDurationHint": "Jak długo wyświetlać każdy obraz (1-3600 s), albo 0, aby został na ekranie bez końca, dla pojedynczego obrazu lub transmisji MJPEG na żywo. Czas dla pojedynczego obrazu można ustawić wyżej."
     },
     "displayOptions": {
       "title": "Opcje wyświetlania",
@@ -195,8 +195,8 @@
       "timeoutHint": "Czas w sekundach przed powrotem do strony startowej (5-3600)",
       "resetOnLoad": "Resetuj licznik po wczytaniu strony",
       "resetOnLoadHint": "Uruchom ponownie licznik braku aktywności, gdy w WebView wczyta się nowa strona",
-      "clearCache": "Wyczyść pamięć podręczną przy powrocie",
-      "clearCacheHint": "Wyczyść pamięć podręczną WebView przy powrocie do strony startowej (pełne przeładowanie)",
+      "clearCache": "Resetuj sesję przy powrocie",
+      "clearCacheHint": "Przy powrocie do strony startowej usuwa pliki cookie, pamięć podręczną i dane witryn, aby następna osoba zaczynała wylogowana. Jeśli używano samej strony startowej, ona też zostaje zresetowana.",
       "scrollTop": "Przewiń do góry na stronie startowej",
       "scrollTopHint": "Płynnie przewiń do góry strony, gdy strona startowa jest już wyświetlana",
       "info": "Licznik resetuje się przy każdym dotknięciu.\nJeśli strona startowa jest już wyświetlana i włączono przewijanie do góry, strona zostanie przewinięta w górę.\nWyłączone podczas rotacji URL, harmonogramu URL i wygaszacza ekranu."
@@ -238,7 +238,9 @@
       "positionXHint": "Pozycja w poziomie: od 0% (lewo) do 100% (prawo)",
       "positionY": "Pozycja Y (%)",
       "positionYHint": "Pozycja w pionie: od 0% (góra) do 100% (dół)",
-      "resetPosition": "Przywróć domyślną pozycję"
+      "resetPosition": "Przywróć domyślną pozycję",
+      "backKey": "Klawisz Wstecz cofa na stronie",
+      "backKeyHint": "Klawisz Wstecz (pilot TV, przycisk lub gest) cofa w historii strony. Pozwala stronie zamknąć okno klawiszem Wstecz. Wyłączone: Wstecz nic nie robi na ekranie kiosku."
     },
     "backgroundApps": {
       "title": "Aplikacje w tle",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "Opcje wybudzania",
       "wakeOnTouch": "Wybudzanie dotykiem",
       "wakeOnTouchHint": "Pozwól na tymczasowe wybudzenie ekranu dotykiem w zaplanowanym okresie uśpienia",
+      "wakeDuration": "Pozostań włączony po dotknięciu (minuty)",
+      "wakeDurationHint": "Po dotknięciu w okresie uśpienia ekran pozostaje włączony, dopóki nikt go nie dotknie przez ten czas, a potem znów się usypia",
       "noWakeWarning": "Dotyk nie wybudzi ekranu w okresach uśpienia. Aby ponownie włączyć ekran, użyj zaplanowanej godziny wybudzenia lub REST API.",
       "howItWorksTitle": "Jak działa harmonogram ekranu",
       "howItWorksLine1": "• Ekran WYŁĄCZA się automatycznie o zaplanowanej godzinie uśpienia",
@@ -475,6 +479,8 @@
     }
   },
   "security": {
+    "webNfc": "Odczyt tagów NFC na stronach internetowych",
+    "webNfcHint": "Skonfigurowana witryna HTTPS może poprosić o odczyt tagów NFC i ich numerów seryjnych. Zezwól na odczyt na bieżącej stronie lub zawsze w tej witrynie.",
     "lockMode": {
       "title": "Tryb blokady",
       "enable": "Włącz tryb blokady",
@@ -482,6 +488,7 @@
       "disabledWarning": "Przy wyłączonym trybie blokady użytkownicy mogą normalnie wyjść z aplikacji",
       "screenPinningInfo": "Przypinanie ekranu włączone: wyjście możliwe tylko gestem 5 dotknięć + kodem PIN",
       "noDeviceOwnerWarning": "Bez Device Owner użytkownicy mogą wyjść gestem Wstecz + Ostatnie aplikacje. Ustaw FreeKiosk jako Device Owner, aby uzyskać pełną blokadę.",
+      "managedLockInfo": "Twoje zarządzanie urządzeniami (MDM) pozwala FreeKiosk zablokować to urządzenie: Ekran główny, Ostatnie aplikacje i Wstecz są zablokowane, choć FreeKiosk nie jest Device Owner.",
       "externalAppNoOwnerError": "Wymagany Device Owner: tryb blokady nie będzie działał w trybie Aplikacja zewnętrzna bez uprawnień Device Owner.",
       "externalAppOwnerInfo": "Tryb blokady włączony: wyjście z aplikacji zewnętrznej możliwe tylko przez 5 dotknięć w dowolnym miejscu ekranu + kod PIN",
       "blockPowerMenu": "Blokuj menu zasilania",
@@ -499,7 +506,19 @@
       "allowHardwareScreenshotsHint": "Tryb blokady blokuje kombinację Zasilanie+Ciszej do zrzutu ekranu dla wszystkich korzystających z urządzenia. Włącz, aby znów na nią zezwolić, gdy tryb blokady jest aktywny. Każdy, kto stoi przed urządzeniem, będzie mógł wtedy przechwycić ekran. Działa przy następnym uruchomieniu trybu blokady.",
       "allowUsbDebugDialog": "Zezwalaj na monit debugowania USB w trybie blokady",
       "allowUsbDebugDialogHint": "Po podłączeniu nowego komputera Android pyta na urządzeniu „Zezwolić na debugowanie USB?”. Tryb blokady nie dopuszcza do wyświetlenia tego monitu, więc nowy komputer pozostaje nieautoryzowany do czasu wyłączenia trybu blokady. Włącz, aby monit mógł się pojawić przy aktywnym trybie blokady. Tylko Device Owner. Działa przy następnym uruchomieniu trybu blokady. Sprawdzone tylko na czystym Androidzie.",
-      "allowUsbDebugDialogWarning": "Gdy ta opcja jest włączona, każdy, kto może podłączyć komputer do urządzenia, zobaczy monit i może dotknąć Zezwól, co daje temu komputerowi dostęp ADB. Inne ekrany interfejsu systemu również nie są już blokowane. Wyłącz ją po zakończeniu."
+      "allowUsbDebugDialogWarning": "Gdy ta opcja jest włączona, każdy, kto może podłączyć komputer do urządzenia, zobaczy monit i może dotknąć Zezwól, co daje temu komputerowi dostęp ADB. Inne ekrany interfejsu systemu również nie są już blokowane. Wyłącz ją po zakończeniu.",
+      "allowNfcTags": "Zezwalaj na tagi NFC w trybie blokady",
+      "allowNfcTagsHint": "Android przekazuje zeskanowany tag NFC do jego aplikacji przez ekran systemowej usługi NFC, który tryb blokady zatrzymuje: tag otwierający aplikację (na przykład tag Home Assistant) nic wtedy nie robi. Włącz tę opcję, aby przepuścić ten ekran. Aplikacja otwierana przez tag również musi być dozwolona, jako aplikacja zarządzana. Działa od następnego uruchomienia trybu blokady.",
+      "allowNfcTagsWarning": "Gdy ta opcja jest włączona, systemowa usługa NFC może po zeskanowaniu tagu wyświetlać własne ekrany nad kioskiem (na przykład listę aplikacji lub prośbę o połączenie z Wi-Fi). Włączaj ją tylko wtedy, gdy kontrolujesz tagi i to, kto ma dostęp do urządzenia."
+    },
+    "volumeControl": {
+      "volumeControl": "Sterowanie głośnością",
+      "volumeControlHint": "Wybierz, w jaki sposób użytkownicy mogą regulować głośność urządzenia.",
+      "volumeNormal": "Normalny",
+      "volumeLocked": "Zablokowany",
+      "volumeMinimum": "Minimalna głośność",
+      "minimumVolume": "Minimalna głośność (%)",
+      "minimumVolumeHint": "Użytkownicy nie mogą obniżyć głośności poniżej tego poziomu procentowego."
     },
     "autoLaunch": {
       "title": "Autouruchamianie",
@@ -657,7 +676,9 @@
       "unknownError": "Nieznany błąd",
       "leaveConfirmTitle": "Opuść zarządzanie z chmury",
       "leaveConfirmMessage": "Urządzenie zostanie odłączone od chmury, a wszystkie ustawienia FreeKiosk zostaną wyczyszczone.\n\nKontynuować?",
-      "unenroll": "Wyrejestruj"
+      "unenroll": "Wyrejestruj",
+      "whereIsCode": "Token rejestracji wyświetla się w panelu FreeKiosk Cloud po dodaniu urządzenia. Nie masz jeszcze konta? Załóż je na cloud.freekiosk.app.",
+      "openCloud": "Otwórz FreeKiosk Cloud"
     },
     "updates": {
       "title": "Aktualizacje",
@@ -684,6 +705,20 @@
       "empty": "Brak zaakceptowanych certyfikatów",
       "expired": "Wygasł: ",
       "expires": "Wygasa: "
+    },
+    "trustedCertificates": {
+      "title": "Zaufane certyfikaty",
+      "hint": "Zaufaj certyfikatowi serwera z góry, podając jego odcisk SHA-256, na przykład dla tabletu, przy którym nikt nie może zaakceptować ostrzeżenia. Akceptowane jest tylko dokładne dopasowanie: każdy inny certyfikat z podpisem własnym nadal pyta.",
+      "empty": "Brak z góry zaufanych certyfikatów",
+      "fingerprintLabel": "Odcisk SHA-256",
+      "fingerprintHint": "Wklej wynik polecenia: openssl x509 -noout -fingerprint -sha256 -in cert.pem. Możesz też skopiować go z ostrzeżenia o certyfikacie.",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "Nazwa (opcjonalnie)",
+      "labelPlaceholder": "Home Assistant",
+      "add": "Zaufaj temu certyfikatowi",
+      "invalid": "To nie jest odcisk SHA-256: ma 32 bajty, czyli 64 znaki szesnastkowe.",
+      "removeTitle": "Usuń zaufany certyfikat",
+      "removeMessage": "Przestać ufać temu certyfikatowi? Ostrzeżenie pojawi się ponownie, gdy strona następnym razem go użyje."
     },
     "accessibility": {
       "title": "Usługa ułatwień dostępu",
@@ -739,6 +774,11 @@
       "never": "Nigdy nie wyłączaj",
       "failed": "Nie udało się zmienić czasu wygaszania ekranu: {{error}}",
       "keepScreenOnNote": "„Nie wyłączaj ekranu” jest włączone: ekran kiosku pozostaje włączony bez względu na wybór tutaj. Ten czas działa, gdy otwarta jest inna aplikacja, lub po wyłączeniu tej opcji (karta Wyświetlanie)."
+    },
+    "about": {
+      "title": "O aplikacji",
+      "rate": "Oceń FreeKiosk w Google Play",
+      "contact": "Skontaktuj się z pomocą techniczną"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +843,14 @@
     "preview": "Podgląd",
     "cancel": "Anuluj",
     "update": "Zaktualizuj",
-    "add": "Dodaj"
+    "add": "Dodaj",
+    "navButtonSize": {
+      "title": "Rozmiar przycisków nawigacyjnych",
+      "small": "Mały",
+      "medium": "Średni",
+      "large": "Duży",
+      "xlarge": "Bardzo duży"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +863,12 @@
       "title": "Zarządzaj urządzeniami z FreeKiosk Cloud",
       "body": "Zdalne ustawienia, polecenia i przegląd floty urządzeń.",
       "connect": "Połącz",
+      "dismiss": "Zamknij"
+    },
+    "supportBanner": {
+      "title": "Coś nie działa?",
+      "body": "Napisz na {{address}}, co poszło nie tak.",
+      "contact": "Napisz do nas",
       "dismiss": "Zamknij"
     },
     "backupRestore": {
@@ -1650,6 +1703,133 @@
       "4": "Cz",
       "5": "Pt",
       "6": "So"
+    }
+  },
+  "setup": {
+    "progress": "Krok {{current}} z {{total}}",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "errorGeneric": "Podczas zapisywania coś poszło nie tak. Spróbuj ponownie.",
+    "welcome": {
+      "title": "Witamy w FreeKiosk",
+      "text": "Pokaż jedną stronę internetową na tym urządzeniu i zatrzymaj na niej odwiedzających. Konfiguracja zajmuje około minuty.",
+      "start": "Skonfiguruj ten tablet",
+      "startTv": "Skonfiguruj ten telewizor",
+      "cloudConnect": "Połącz z FreeKiosk Cloud",
+      "advanced": "Znam FreeKiosk: otwórz wszystkie ustawienia",
+      "cloudPin": "Nie trzeba teraz wybierać PIN-u: dopóki nie ustawisz własnego, PIN ustawień to 1234."
+    },
+    "scan": {
+      "title": "Zeskanuj kod QR",
+      "text": "Działają tu dwa rodzaje kodów.",
+      "setupTitle": "Kod konfiguracji z freekiosk.app",
+      "setupText": "Utworzony na freekiosk.app/setup-qr/: strona do wyświetlania, PIN i kilka ustawień w jednym skanie.",
+      "cloudTitle": "Kod FreeKiosk Cloud",
+      "cloudText": "Wyświetlany w panelu FreeKiosk Cloud po dodaniu urządzenia: to urządzenie dołącza do Twojej floty.",
+      "open": "Otwórz aparat",
+      "hint": "Skieruj aparat na kod konfiguracji lub kod FreeKiosk Cloud",
+      "unknown": "To nie jest ani kod konfiguracji FreeKiosk, ani kod FreeKiosk Cloud."
+    },
+    "url": {
+      "title": "Jaką stronę wyświetlić?",
+      "text": "Wpisz adres strony. Otworzy się na pełnym ekranie.",
+      "label": "Adres strony",
+      "hint": "Na przykład Twój panel lub aplikacja webowa. Serwer lokalny też działa: http://192.168.1.20:8123",
+      "errorEmpty": "Wpisz adres strony.",
+      "errorInvalid": "To nie wygląda na adres internetowy. Spróbuj na przykład https://example.com",
+      "errorBlocked": "Ten rodzaj adresu jest niedozwolony."
+    },
+    "page": {
+      "title": "Czy Twoja strona używa aparatu, mikrofonu lub lokalizacji?",
+      "text": "Gdy kiosk już działa, Android nie może o nie zapytać. Zaznacz, czego potrzebuje Twoja strona, i zezwól teraz.",
+      "camera": "Aparat",
+      "cameraText": "Rozmowy wideo, skanowanie identyfikatorów lub kodów kreskowych, zdjęcia",
+      "microphone": "Mikrofon",
+      "microphoneText": "Rozmowy, wprowadzanie głosowe",
+      "location": "Lokalizacja",
+      "locationText": "Mapy, znajdowanie najbliższego miejsca",
+      "hint": "Nie wiesz? Pomiń ten krok: możesz zezwolić później w ustawieniach Androida, Aplikacje > FreeKiosk > Uprawnienia.",
+      "allow": "Zezwól i kontynuuj"
+    },
+    "pin": {
+      "titleChoose": "Wybierz swój PIN",
+      "textChoose": "Od {{min}} do {{max}} cyfr. Otwiera ustawienia ponownie: zachowaj go w bezpiecznym miejscu.",
+      "titleConfirm": "Potwierdź swój PIN",
+      "textConfirm": "Wpisz ten sam PIN jeszcze raz.",
+      "label": "PIN",
+      "confirm": "Potwierdź",
+      "errorLength": "PIN musi mieć od {{min}} do {{max}} cyfr.",
+      "errorMismatch": "Oba PIN-y się różnią. Wybierz PIN jeszcze raz.",
+      "errorSave": "Nie udało się zapisać PIN-u na tym urządzeniu. Spróbuj ponownie."
+    },
+    "alive": {
+      "title": "Utrzymaj działanie",
+      "text": "Dwie rzeczy pomagają kioskowi pozostać włączonym po restarcie lub długim bezruchu.",
+      "autoLaunchTitle": "Uruchom FreeKiosk po restarcie urządzenia",
+      "autoLaunchText": "Zalecane: po awarii zasilania strona wraca sama.",
+      "batteryTitle": "Nie pozwól, by Android wstrzymał aplikację",
+      "batteryText": "Pozwól FreeKiosk ignorować optymalizację baterii, aby strona działała dalej.",
+      "batteryAllow": "Zezwól"
+    },
+    "lock": {
+      "title": "Zablokuj urządzenie",
+      "text": "Kiosk ma sens tylko wtedy, gdy odwiedzający nie mogą opuścić strony.",
+      "lockTitle": "Zablokuj to urządzenie (zalecane)",
+      "lockText": "Android poprosi o jednorazowe potwierdzenie. Aby opuścić stronę, użyjesz tajnego gestu i swojego PIN-u.",
+      "lockTextOwner": "Pełna blokada jest dostępna na tym urządzeniu: odwiedzający nie mogą opuścić strony.",
+      "laterTitle": "Nie teraz",
+      "laterText": "Możesz zablokować je później w ustawieniach, zakładka Bezpieczeństwo.",
+      "fullTitle": "Chcesz pełnej blokady?",
+      "fullText": "Tryb Device Owner blokuje też pasek nawigacji i menu zasilania. Wymaga komputera, jednorazowo.",
+      "fullLink": "Przeczytaj poradnik",
+      "tvTitle": "Blokowanie telewizora",
+      "tvText": "Telewizora nie da się zablokować tak jak tabletu. Aby utrzymać odwiedzających na stronie, FreeKiosk potrzebuje trybu Device Owner, ustawianego raz z komputera. Kiosk działa także bez niego, a możesz go dodać później."
+    },
+    "ready": {
+      "title": "Twój kiosk jest gotowy",
+      "text": "Odwiedzający widzą tylko stronę. Oto jak wrócić do ustawień.",
+      "settingsTitle": "Otwórz ustawienia",
+      "tapStep": "Dotknij {{count}} razy szybko w tym samym miejscu, w ciągu {{seconds}} s.",
+      "pinStep": "Następnie wpisz swój PIN.",
+      "practiceHint": "Spróbuj tutaj: dotknij {{count}} razy",
+      "practiceDone": "To jest ten gest",
+      "volume": "Możesz też nacisnąć 5 razy Głośniej.",
+      "tvBack": "Naciśnij 5 razy z rzędu Wstecz, a następnie wpisz swój PIN.",
+      "pinningNote": "Android poprosi o potwierdzenie blokady.",
+      "start": "Uruchom kiosk",
+      "openSettings": "Najpierw otwórz ustawienia",
+      "bootTitle": "Uruchamianie przy starcie wymaga jeszcze jednego uprawnienia",
+      "bootText": "Bez „Wyświetlania nad innymi aplikacjami” Android blokuje uruchomienie FreeKiosk po restarcie. Zezwól na to i wróć tutaj.",
+      "bootAllow": "Zezwól",
+      "cloudTitle": "Kilka urządzeń? Zarządzaj wszystkimi z FreeKiosk Cloud"
+    },
+    "qr": {
+      "title": "Kod QR konfiguracji",
+      "apply": "Użyj tej konfiguracji",
+      "on": "włączone",
+      "off": "wyłączone",
+      "secretsWarning": "Ten kod zawiera PIN lub klucz API. Kto go sfotografuje, pozna je: trzymaj go z dala od wzroku innych.",
+      "pinMissing": "Ten kod nie zawiera PIN-u: wybierzesz go na tym urządzeniu.",
+      "errorApiKeySave": "Nie udało się zapisać klucza API. Spróbuj ponownie.",
+      "error": {
+        "notQr": "To nie jest kod QR konfiguracji FreeKiosk.",
+        "version": "Ten kod QR został utworzony dla nowszej wersji FreeKiosk. Zaktualizuj aplikację i zeskanuj go ponownie.",
+        "expired": "Ten kod QR wygasł. Utwórz nowy na freekiosk.app/setup-qr/.",
+        "invalidUrl": "Adres strony w tym kodzie QR jest nieprawidłowy.",
+        "invalidField": "Ten kod QR zawiera wartość, której FreeKiosk nie może użyć ({{field}})."
+      },
+      "summary": {
+        "page": "Strona: {{url}}",
+        "kiosk": "Zablokuj urządzenie: {{value}}",
+        "autoLaunch": "Uruchom przy starcie: {{value}}",
+        "orientation": "Orientacja: {{value}}",
+        "brightness": "Jasność: {{value}} %",
+        "statusBar": "Pasek stanu: {{value}}",
+        "pin": "PIN: zawarty w kodzie",
+        "apiKey": "Klucz REST API: zawarty w kodzie (REST API zostanie włączone)",
+        "expires": "Ważny do {{date}}",
+        "unused": "Nieużywane przez tę aplikację: {{list}}"
+      }
     }
   }
 }

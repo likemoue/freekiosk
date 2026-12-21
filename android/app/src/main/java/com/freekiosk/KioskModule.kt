@@ -255,6 +255,27 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         }
     }
 
+    // Shows the status and navigation bars while the first-launch wizard is on screen, hides
+    // them again when it leaves (see MainActivity.systemBarsVisible).
+    @ReactMethod
+    fun setSystemBarsVisible(visible: Boolean, promise: Promise) {
+        MainActivity.systemBarsVisible = visible
+        val activity = reactApplicationContext.currentActivity as? MainActivity
+        if (activity == null) {
+            // onCreate and onWindowFocusChanged read the flag when the activity comes up.
+            promise.resolve(false)
+            return
+        }
+        activity.runOnUiThread {
+            try {
+                activity.applySystemBars()
+                promise.resolve(true)
+            } catch (e: Exception) {
+                promise.resolve(false)
+            }
+        }
+    }
+
     // #135 — Dismiss the soft keyboard at the window level. React Native's
     // Keyboard.dismiss() only affects RN TextInput components, so a keyboard
     // raised by an <input> inside the WebView stays up when the screensaver
@@ -784,6 +805,12 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                             if (isUsbDebugDialogAllowed()) {
                                 whitelist.add("com.android.systemui")
                             }
+
+                            // #254: opt-in, so the system NFC service can relay a scanned tag to its app
+                            // in lock mode (the app it opens must be whitelisted too, e.g. a managed app)
+                            if (isNfcTagsAllowed()) {
+                                whitelist.add(NfcLockTask.PACKAGE)
+                            }
                             
                             val uniqueWhitelist = whitelist.distinct()
                             
@@ -1042,6 +1069,20 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
         }
     }
 
+    /**
+     * Whether Android lets FreeKiosk start a full lock task: true when FreeKiosk is Device Owner,
+     * and also when another Device Owner (an MDM) allowlists it with setLockTaskPackages (#468).
+     */
+    @ReactMethod
+    fun isLockTaskPermitted(promise: Promise) {
+        try {
+            val dpm = reactApplicationContext.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            promise.resolve(dpm.isLockTaskPermitted(reactApplicationContext.packageName))
+        } catch (e: Exception) {
+            promise.reject("ERROR", "Failed to check lock task permission: ${e.message}")
+        }
+    }
+
     @ReactMethod
     fun hasUsageStatsPermission(promise: Promise) {
         try {
@@ -1234,8 +1275,7 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                     try {
                         // Show over lock screen and dismiss keyguard (in case PIN is set)
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
-                            activity.setShowWhenLocked(true)
-                            activity.setTurnScreenOn(true)
+                            KeyguardHelper.applyShowWhenLocked(activity)
                             val keyguardManager = reactApplicationContext.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
                             keyguardManager.requestDismissKeyguard(activity, null)
                         } else {
@@ -1859,6 +1899,24 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
     /**
      * Check if window.print() (Allow Printing) is enabled in settings (read from AsyncStorage)
      */
+    /** #254: the opt-in "Allow NFC Tags In Lock Mode" setting. Off by default. */
+    private fun isNfcTagsAllowed(): Boolean {
+        return try {
+            val dbPath = reactApplicationContext.getDatabasePath("RKStorage").absolutePath
+            val db = android.database.sqlite.SQLiteDatabase.openDatabase(dbPath, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
+            val cursor = db.rawQuery(
+                "SELECT value FROM catalystLocalStorage WHERE key = ?",
+                arrayOf(NfcLockTask.STORAGE_KEY)
+            )
+            val result = cursor.moveToFirst() && cursor.getString(0) == "true"
+            cursor.close()
+            db.close()
+            result
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /**
      * #268: whether the admin allowed the system "Allow USB debugging?" dialog in lock mode.
      * That dialog is an activity of SystemUI, which lock task keeps from coming to the front

@@ -12,6 +12,7 @@
 
 - [Basic Mode (No PC Required)](#basic-mode-no-pc-required)
 - [Device Owner Mode (Advanced)](#device-owner-mode-advanced)
+- [Set Up with a QR Code](#set-up-with-a-qr-code)
 - [What's the Difference?](#whats-the-difference)
 - [Troubleshooting](#troubleshooting)
 - [Removing Device Owner](#removing-device-owner)
@@ -40,15 +41,22 @@
 - Allow "Install from unknown sources" if prompted
 - Complete installation
 
-**3. Configure**
-- Open FreeKiosk app
-- Tap **5 times** on the secret button (bottom-right corner)
-- Enter your PIN code
-- Set your target URL or app
-- Configure additional settings as needed
+**3. Follow the setup wizard**
+
+Open FreeKiosk. On a device where nothing is configured yet, a short wizard starts (about a minute):
+
+1. **The page to show**: type its address. `https://` is added when missing, and a local server such as `http://192.168.1.20:8123` works too.
+2. **Your own PIN**: 4 to 6 digits, typed twice. It replaces the default code `1234`.
+3. **Keep it running**: start FreeKiosk when the device restarts, and let Android ignore battery optimisation (not offered on Android TV).
+4. **Lock the device**: **Lock this device** (Android asks you to confirm once) or **Not now**. On an Android TV without Device Owner there is nothing to choose: the wizard explains that a TV needs Device Owner mode to be locked.
+5. **Your kiosk is ready**: how to get back to the settings (5 quick taps at the same spot, or Volume Up 5 times; on Android TV, Back 5 times), with a practice zone, then **Start the kiosk**.
+
+Every screen works with an Android TV remote. Leaving half way saves nothing.
+
+The wizard only appears when nothing is configured. A device configured over ADB, provisioned by QR code, enrolled in FreeKiosk Cloud, or updated from an earlier version goes straight to the kiosk. On the first screen, **Connect to FreeKiosk Cloud** asks for a PIN and opens the cloud settings, and **I know FreeKiosk: open all the settings** skips the wizard and keeps the earlier behaviour (default PIN `1234`, then all the settings).
 
 **4. Start Kiosk Mode**
-- Tap "Start Kiosk Mode"
+- Tap "Start the kiosk"
 - Your tablet is now locked in basic kiosk mode!
 
 > [!WARNING]
@@ -186,6 +194,68 @@ adb reboot
 3. Tap "Start Kiosk Mode"
 4. Full lockdown is now active!
 
+## Set Up with a QR Code
+
+For one tablet or a whole fleet, you can skip the setup questions by scanning a setup QR code on the first launch.
+
+1. Make the code on [freekiosk.app/setup-qr](https://freekiosk.app/setup-qr/). It is generated in your browser: nothing you type is sent to a server.
+2. Install FreeKiosk and open it for the first time.
+3. On the welcome screen, tap the **scan icon** at the top right, then **Open the camera** (tablets and phones with a camera; not offered on Android TV).
+4. Read the summary of what the code sets, then tap **Use this setup**.
+5. If the code has no PIN, choose one on the device.
+
+The same scanner also reads the enrollment QR code of FreeKiosk Cloud (shown in the dashboard when you add a device): the device then opens Settings > Advanced > Cloud with the token filled in and asks to enroll.
+
+The scan is offered at the first launch only: a device that is already set up keeps its settings.
+
+A code holds a small JSON object. Only `freekiosk` (the format version, `1`) and `url` are required; everything else is optional, and what is missing is asked by the setup screens as usual:
+
+| Field | Value | Effect |
+|-------|-------|--------|
+| `freekiosk` | `1` | Format version (required) |
+| `url` | `https://example.com` | Page to show (required, http or https) |
+| `kiosk` | `true` / `false` | Lock the device at the end of the setup |
+| `autoLaunch` | `true` / `false` | Start FreeKiosk when the device boots |
+| `orientation` | `auto`, `portrait`, `landscape`, `reverse_portrait`, `reverse_landscape` | Screen orientation |
+| `brightness` | `0` to `100` | Default brightness, in percent |
+| `statusBar` | `true` / `false` | Show the status bar |
+| `pin` | 4 to 6 digits | PIN that protects the settings |
+| `apiKey` | 8 to 128 characters, no space | REST API key; the REST API is turned on with it |
+| `expires` | ISO 8601 instant, e.g. `2026-12-31T22:59:59Z` | The code is refused after this instant |
+
+Things to know:
+
+- A code with a `pin` or an `apiKey` is a password on paper: anyone who photographs or copies it has them. Hand it only to the person who sets up the tablets, and if it leaks, change the PIN and make a new code.
+- `expires` keeps an old printed code from setting up a tablet months later, using the clock of the tablet. The code is not signed, so it is not a lock: anyone who can edit a QR code can remove the date.
+- Unknown fields are ignored, so a newer website never breaks an older app. A code made for a newer format version is refused with a message asking to update the app.
+- The QR reader uses the ML Kit model bundled in the app (about 2.4 MB), so it works on tablets without Google services.
+
+### Format version 2: more settings
+
+A code with `"freekiosk":2` may also carry a `settings` object, named like the structured config the app sends to the cloud (groups `general`, `display`, `security`). The nine fields above stay at the top level; `settings` only holds the new ones. A version-1 reader refuses a version-2 code and asks to update the app, so a code is never half applied; the website writes version 1 unless a setting is used. Both versions are read.
+
+```json
+{"freekiosk":2,"url":"https://example.com","settings":{"general":{"autoReload":true,"inactivityReturn":{"enabled":true,"delay":120}},"security":{"pinMaxAttempts":5}}}
+```
+
+| Name in `settings` | Value | Effect |
+|-------|-------|--------|
+| `general.autoReload` | `true` / `false` | Reload the page after a loading error |
+| `general.hideErrorUrl` | `true` / `false` | Leave the address out of the error screen |
+| `general.alwaysLoadFromNetwork` | `true` / `false` | Never use cached files |
+| `general.inactivityReturn.enabled` | `true` / `false` | Return to the start page after inactivity |
+| `general.inactivityReturn.delay` | 5 to 3600 (seconds) | That delay |
+| `display.pullToRefresh` | `true` / `false` | Drag down to reload the page |
+| `display.disableOverscroll` | `true` / `false` | Remove the elastic stretch at the page edges |
+| `display.zoom.level` | 50 to 200 | Page zoom |
+| `display.zoom.mode` | `standard`, `fit` | How the zoom is applied |
+| `display.zoom.disableUserZoom` | `true` / `false` | Block pinch and double-tap zoom |
+| `security.returnTapCount` | 3 to 10 | Taps that open the settings |
+| `security.returnTapTimeout` | 1000 to 5000 (ms) | Time window for those taps |
+| `security.pinMaxAttempts` | 3 to 10 | Wrong PINs before lockout |
+
+The ranges are the ones both the Android and the iOS app accept. A wrong type or a value out of range refuses the code and names the setting. A setting this app does not apply (for example the iOS-only `security.acceptAllCertificates`) is listed in the summary as not used.
+
 
 ## What's the Difference?
 
@@ -224,6 +294,38 @@ adb devices
 | User accounts exist | Remove ALL accounts (Google, Samsung, Microsoft) |
 | Hidden SIM account | Remove SIM card or disable SIM profile |
 | Device-specific accounts | Factory reset and try again (no accounts added) |
+
+### Device Owner set on some tablets, not on others
+
+When one script sets up many tablets, `dpm set-device-owner` can fail on a few of them (an account left on the tablet, for example) while the script carries on to the next one. Check every connected tablet:
+
+```bash
+# Linux, macOS, Git Bash on Windows
+for s in $(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }'); do
+  if adb -s "$s" shell dpm list-owners | grep -q "com.freekiosk/.DeviceAdminReceiver,DeviceOwner"; then
+    echo "$s  Device Owner OK"
+  else
+    echo "$s  NO DEVICE OWNER"
+  fi
+done
+```
+
+```powershell
+# Windows PowerShell
+$devices = adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" } | ForEach-Object { ($_ -split "\t")[0] }
+foreach ($s in $devices) {
+  $owners = adb -s $s shell dpm list-owners | Out-String
+  if ($owners -match "com\.freekiosk/\.DeviceAdminReceiver,DeviceOwner") { "$s  Device Owner OK" } else { "$s  NO DEVICE OWNER" }
+}
+```
+
+`dpm list-owners` answers `1 owner:` then `User  0: admin=com.freekiosk/.DeviceAdminReceiver,DeviceOwner,Affiliated` on a tablet with Device Owner, and `no owners` on one without (checked on Android 15 emulators, FreeKiosk 2.1.1-beta.1).
+
+On a tablet that failed: remove its accounts (see the table above), run `adb -s <serial> shell dpm set-device-owner com.freekiosk/.DeviceAdminReceiver` again, check again, then restart the tablet so that FreeKiosk starts with Device Owner.
+
+Right after the very first boot, the command once failed on an emulator with the accounts message although no account had been added; run a few seconds later, it worked.
+
+The whole story, with a check to put in your install script: [freekiosk.app/device-owner-check](https://freekiosk.app/device-owner-check/).
 
 ### "No devices/emulators found"
 
@@ -281,11 +383,13 @@ sudo udevadm control --reload-rules
 > [!WARNING]
 > "Exit Kiosk Mode" only closes the app but keeps Device Owner active. Use "Remove Device Owner" to completely disable it.
 
-### Option 2: Via ADB
+### Option 2: Via ADB (does not work on a release build)
 
 ```bash
 adb shell dpm remove-active-admin com.freekiosk/.DeviceAdminReceiver
 ```
+
+Android only accepts this command for an app built `android:testOnly="true"`. On the released FreeKiosk it fails with `SecurityException: Attempt to remove non-test admin` (checked on an Android 15 emulator, FreeKiosk 2.0.0). Use Option 1. If you forgot the PIN, the only way left is a factory reset.
 
 
 ## Uninstall

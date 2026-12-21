@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { defaultMediaCacheEnabled, defaultMediaUnattended } from './MediaCache';
 import { BlockingRegion } from '../types/blockingOverlay';
-import { ScreenScheduleRule } from '../types/screenScheduler';
+import { ScreenScheduleRule, DEFAULT_WAKE_DURATION_MINUTES, parseWakeDurationMinutes } from '../types/screenScheduler';
 import {
   DashboardTile,
   DashboardIconSize,
@@ -30,6 +30,8 @@ export const KEYS = {
   ALLOW_REMOTE_SCREENSHOT: '@kiosk_allow_remote_screenshot',
   ALLOW_HARDWARE_SCREENSHOT: '@kiosk_allow_hardware_screenshot',
   ALLOW_USB_DEBUG_DIALOG: '@kiosk_allow_usb_debug_dialog',
+  ALLOW_NFC_TAGS: '@kiosk_allow_nfc_tags',
+  WEB_NFC_ENABLED: '@kiosk_web_nfc_enabled',
   DEFAULT_LAUNCHER: '@kiosk_default_launcher',
   INTERCOM_MODE: '@kiosk_intercom_mode',
   SCREENSAVER_ENABLED: '@screensaver_enabled',
@@ -110,6 +112,8 @@ export const KEYS = {
   RETURN_MODE: '@kiosk_return_mode', // 'tap_anywhere' | 'button' | 'corner_sequence'
   RETURN_BUTTON_POSITION: '@kiosk_return_button_position', // 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   VOLUME_UP_5TAP_ENABLED: '@kiosk_volume_up_5tap_enabled',
+  VOLUME_CONTROL_MODE: '@kiosk_volume_control_mode',
+  VOLUME_MINIMUM_PERCENT: '@kiosk_volume_minimum_percent',
   // Blocking Overlays
   BLOCKING_OVERLAYS_ENABLED: '@kiosk_blocking_overlays_enabled',
   BLOCKING_OVERLAYS_REGIONS: '@kiosk_blocking_overlays_regions',
@@ -119,11 +123,15 @@ export const KEYS = {
   WEBVIEW_BACK_BUTTON_ENABLED: '@kiosk_webview_back_button_enabled',
   WEBVIEW_BACK_BUTTON_X_PERCENT: '@kiosk_webview_back_button_x_percent',
   WEBVIEW_BACK_BUTTON_Y_PERCENT: '@kiosk_webview_back_button_y_percent',
+  // Back key (remote, button or gesture) steps back in the page history (#471)
+  WEBVIEW_BACK_KEY_ENABLED: '@kiosk_webview_back_key_enabled',
   // Restart Button (WebView reload via long-press, top-right)
   RESTART_BUTTON_ENABLED: '@kiosk_restart_button_enabled',
   RESTART_BUTTON_LONG_PRESS_SECONDS: '@kiosk_restart_button_long_press_seconds',
   // WebView elastic stretch at the edges of the page (#233)
   DISABLE_OVERSCROLL: '@kiosk_disable_overscroll',
+  // Black instead of white behind the page while it loads or redraws (#472)
+  DARK_WEBVIEW_BACKGROUND: '@kiosk_dark_webview_background',
   // Drag down from the top of the page to reload it, as in a browser
   PULL_TO_REFRESH: '@kiosk_pull_to_refresh',
   // Floating "Reset session" button: wipes cookies and web storage, back to the start URL (#156)
@@ -141,6 +149,7 @@ export const KEYS = {
   SCREEN_SCHEDULER_ENABLED: '@kiosk_screen_scheduler_enabled',
   SCREEN_SCHEDULER_RULES: '@kiosk_screen_scheduler_rules',
   SCREEN_SCHEDULER_WAKE_ON_TOUCH: '@kiosk_screen_scheduler_wake_on_touch',
+  SCREEN_SCHEDULER_WAKE_DURATION: '@kiosk_screen_scheduler_wake_duration',
   // Keep Screen On (FLAG_KEEP_SCREEN_ON)
   KEEP_SCREEN_ON: '@kiosk_keep_screen_on',
   // Auto Wake on Screen Off
@@ -231,6 +240,7 @@ export const KEYS = {
   DASHBOARD_MODE_ENABLED: '@kiosk_dashboard_mode_enabled',
   DASHBOARD_TILES: '@kiosk_dashboard_tiles',
   DASHBOARD_ICON_SIZE: '@kiosk_dashboard_icon_size',
+  DASHBOARD_NAV_BUTTON_SIZE: '@kiosk_dashboard_nav_button_size',
   DASHBOARD_NAV_AUTO_HIDE: '@kiosk_dashboard_nav_auto_hide',
   DASHBOARD_NAV_AUTO_HIDE_SECONDS: '@kiosk_dashboard_nav_auto_hide_seconds',
   DASHBOARD_SWIPE_BETWEEN_TILES: '@kiosk_dashboard_swipe_between_tiles',
@@ -529,6 +539,35 @@ export const StorageService = {
     }
   },
 
+  // NFC TAGS IN LOCK MODE (#254) - opt-in; default false. The native side whitelists the system
+  // NFC service for Lock Mode when this is on (see NfcLockTask / KioskModule / MainActivity / BootLockActivity).
+  saveAllowNfcTags: async (value: boolean): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.ALLOW_NFC_TAGS, JSON.stringify(value));
+    } catch (error) {
+      console.error('Error saving allow NFC tags:', error);
+    }
+  },
+
+  getAllowNfcTags: async (): Promise<boolean> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.ALLOW_NFC_TAGS);
+      return value ? JSON.parse(value) : false;
+    } catch (error) {
+      console.error('Error getting allow NFC tags:', error);
+      return false;
+    }
+  },
+
+  // #168: Web NFC is independent of Android's Lock Task tag dispatch (#254).
+  saveWebNfcEnabled: async (value: boolean): Promise<void> => {
+    await AsyncStorage.setItem(KEYS.WEB_NFC_ENABLED, JSON.stringify(value));
+  },
+
+  getWebNfcEnabled: async (): Promise<boolean> => {
+    return (await AsyncStorage.getItem(KEYS.WEB_NFC_ENABLED)) === 'true';
+  },
+
   getAllowUsbDebugDialog: async (): Promise<boolean> => {
     try {
       const value = await AsyncStorage.getItem(KEYS.ALLOW_USB_DEBUG_DIALOG);
@@ -581,6 +620,7 @@ export const StorageService = {
   async clearAll(): Promise<void> {
     try {
       await AsyncStorage.multiRemove([
+        KEYS.DASHBOARD_NAV_BUTTON_SIZE,
         KEYS.URL,
         KEYS.PIN,
         KEYS.AUTO_RELOAD,
@@ -643,6 +683,8 @@ export const StorageService = {
         KEYS.ALLOW_POWER_BUTTON,
         KEYS.ALLOW_HARDWARE_SCREENSHOT,
         KEYS.ALLOW_USB_DEBUG_DIALOG,
+        KEYS.ALLOW_NFC_TAGS,
+        KEYS.WEB_NFC_ENABLED,
         KEYS.SCREEN_LOCK_COMPAT,
         KEYS.BLOCK_FACTORY_RESET,
         KEYS.DEFAULT_LAUNCHER,
@@ -695,10 +737,12 @@ export const StorageService = {
         KEYS.WEBVIEW_BACK_BUTTON_ENABLED,
         KEYS.WEBVIEW_BACK_BUTTON_X_PERCENT,
         KEYS.WEBVIEW_BACK_BUTTON_Y_PERCENT,
+        KEYS.WEBVIEW_BACK_KEY_ENABLED,
         // Restart Button
         KEYS.RESTART_BUTTON_ENABLED,
         KEYS.RESTART_BUTTON_LONG_PRESS_SECONDS,
         KEYS.DISABLE_OVERSCROLL,
+        KEYS.DARK_WEBVIEW_BACKGROUND,
         KEYS.PULL_TO_REFRESH,
         KEYS.SESSION_RESET_BUTTON_ENABLED,
         // Auto-Brightness
@@ -714,6 +758,7 @@ export const StorageService = {
         KEYS.SCREEN_SCHEDULER_ENABLED,
         KEYS.SCREEN_SCHEDULER_RULES,
         KEYS.SCREEN_SCHEDULER_WAKE_ON_TOUCH,
+        KEYS.SCREEN_SCHEDULER_WAKE_DURATION,
         // Keep Screen On
         KEYS.KEEP_SCREEN_ON,
         // Auto Wake on Screen Off
@@ -2194,6 +2239,46 @@ export const StorageService = {
       return true;
     }
   },
+  // VOLUME CONTROL POLICY (#358)
+  saveVolumeControlMode: async (value: string): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.VOLUME_CONTROL_MODE, value);
+    } catch (error) {
+      console.error('Error saving volume control mode:', error);
+    }
+  },
+
+  getVolumeControlMode: async (): Promise<string> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.VOLUME_CONTROL_MODE);
+
+      return ['normal', 'locked', 'minimum'].includes(value || '')
+        ? value!
+        : 'normal';
+    } catch (error) {
+      console.error('Error getting volume control mode:', error);
+      return 'normal';
+    }
+  },
+
+  saveVolumeMinimumPercent: async (value: number): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.VOLUME_MINIMUM_PERCENT, String(value));
+    } catch (error) {
+      console.error('Error saving minimum volume:', error);
+    }
+  },
+
+  getVolumeMinimumPercent: async (): Promise<number> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.VOLUME_MINIMUM_PERCENT);
+      const parsed = value === null ? 20 : Number(value);
+      return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 20;
+    } catch (error) {
+      console.error('Error getting minimum volume:', error);
+      return 20;
+    }
+  },
 
   // BLOCKING OVERLAYS
   saveBlockingOverlaysEnabled: async (value: boolean): Promise<void> => {
@@ -2287,6 +2372,25 @@ export const StorageService = {
     }
   },
 
+  // Back key goes back in the page (#471)
+  saveWebViewBackKeyEnabled: async (value: boolean): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.WEBVIEW_BACK_KEY_ENABLED, JSON.stringify(value));
+    } catch (error) {
+      console.error('Error saving webview back key enabled:', error);
+    }
+  },
+
+  getWebViewBackKeyEnabled: async (): Promise<boolean> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.WEBVIEW_BACK_KEY_ENABLED);
+      return value ? JSON.parse(value) === true : false;
+    } catch (error) {
+      console.error('Error getting webview back key enabled:', error);
+      return false;
+    }
+  },
+
   // Restart Button (top-right, long-press to reload the WebView)
   saveRestartButtonEnabled: async (value: boolean): Promise<void> => {
     try {
@@ -2341,6 +2445,26 @@ export const StorageService = {
       return value ? JSON.parse(value) : false;
     } catch (error) {
       console.error('Error getting disable overscroll:', error);
+      return false;
+    }
+  },
+
+  // Black WebView background (#472). Off by default: the WebView's own background is
+  // white, which suits most pages; this is for pages that have a dark background of their own.
+  saveDarkWebViewBackground: async (value: boolean): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.DARK_WEBVIEW_BACKGROUND, JSON.stringify(value));
+    } catch (error) {
+      console.error('Error saving dark WebView background:', error);
+    }
+  },
+
+  getDarkWebViewBackground: async (): Promise<boolean> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.DARK_WEBVIEW_BACKGROUND);
+      return value ? JSON.parse(value) : false;
+    } catch (error) {
+      console.error('Error getting dark WebView background:', error);
       return false;
     }
   },
@@ -2566,6 +2690,24 @@ export const StorageService = {
     } catch (error) {
       console.error('Error getting screen scheduler wake on touch:', error);
       return true;
+    }
+  },
+
+  saveScreenSchedulerWakeDuration: async (minutes: number): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.SCREEN_SCHEDULER_WAKE_DURATION, JSON.stringify(parseWakeDurationMinutes(minutes)));
+    } catch (error) {
+      console.error('Error saving screen scheduler wake duration:', error);
+    }
+  },
+
+  getScreenSchedulerWakeDuration: async (): Promise<number> => {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.SCREEN_SCHEDULER_WAKE_DURATION);
+      return value === null ? DEFAULT_WAKE_DURATION_MINUTES : parseWakeDurationMinutes(value);
+    } catch (error) {
+      console.error('Error getting screen scheduler wake duration:', error);
+      return DEFAULT_WAKE_DURATION_MINUTES;
     }
   },
 
@@ -2965,8 +3107,8 @@ export const StorageService = {
 
   // ============ WebView Zoom Mode (#188) ============
   // 'standard' = CSS zoom on document.documentElement (<html>).
-  // 'fit' = CSS zoom on document.body instead (the HADashboard method), so Home
-  //          Assistant dashboards re-flow their cards and fill the screen.
+  // 'fit' = a scaled mobile viewport instead (#439; it zoomed document.body before), so
+  //          Home Assistant dashboards re-flow their cards and fill the screen.
 
   saveWebViewZoomMode: async (value: string): Promise<void> => {
     try {
@@ -3753,6 +3895,34 @@ export const StorageService = {
       return DEFAULT_DASHBOARD_ICON_SIZE;
     }
   },
+  saveDashboardNavButtonSize: async (size: number): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.DASHBOARD_NAV_BUTTON_SIZE, String(size));
+    } catch (error) {
+      console.error('Error saving dashboard navigation button size:', error);
+    }
+  },
+
+  getDashboardNavButtonSize: async (): Promise<number> => {
+    try {
+      const value = await AsyncStorage.getItem(
+        KEYS.DASHBOARD_NAV_BUTTON_SIZE
+      );
+
+      const size = value === null ? 18 : Number(value);
+
+      return Number.isFinite(size) && size >= 10 && size <= 80
+        ? size
+        : 18;
+    } catch (error) {
+      console.error(
+        'Error getting dashboard navigation button size:',
+        error
+      );
+
+      return 18;
+    }
+  },
 
   saveDashboardNavAutoHide: async (enabled: boolean): Promise<void> => {
     try {
@@ -4049,6 +4219,9 @@ export const StorageService = {
           xPercent: num(KEYS.WEBVIEW_BACK_BUTTON_X_PERCENT, 2),
           yPercent: num(KEYS.WEBVIEW_BACK_BUTTON_Y_PERCENT, 10),
         },
+        webviewBackKey: {
+          enabled: bool(KEYS.WEBVIEW_BACK_KEY_ENABLED),
+        },
         inactivityReturn: {
           enabled: bool(KEYS.INACTIVITY_RETURN_ENABLED),
           delay: num(KEYS.INACTIVITY_RETURN_DELAY, 60),
@@ -4081,6 +4254,10 @@ export const StorageService = {
         dashboardMode: bool(KEYS.DASHBOARD_MODE_ENABLED),
         dashboardTiles: json(KEYS.DASHBOARD_TILES, []),
         dashboardIconSize: parseDashboardIconSize(str(KEYS.DASHBOARD_ICON_SIZE)),
+        dashboardNavButtonSize: num(
+          KEYS.DASHBOARD_NAV_BUTTON_SIZE,
+          18
+        ),
         dashboardNavAutoHide: {
           enabled: bool(KEYS.DASHBOARD_NAV_AUTO_HIDE),
           seconds: num(KEYS.DASHBOARD_NAV_AUTO_HIDE_SECONDS, 4),
@@ -4126,6 +4303,7 @@ export const StorageService = {
           disableUserZoom: bool(KEYS.DISABLE_USER_ZOOM),
         },
         disableOverscroll: bool(KEYS.DISABLE_OVERSCROLL),
+        darkWebViewBackground: bool(KEYS.DARK_WEBVIEW_BACKGROUND),
         pullToRefresh: bool(KEYS.PULL_TO_REFRESH),
         customUserAgent: str(KEYS.CUSTOM_USER_AGENT),
         screensaver: {
@@ -4153,6 +4331,7 @@ export const StorageService = {
           enabled: bool(KEYS.SCREEN_SCHEDULER_ENABLED),
           rules: json(KEYS.SCREEN_SCHEDULER_RULES, []),
           wakeOnTouch: bool(KEYS.SCREEN_SCHEDULER_WAKE_ON_TOUCH, true),
+          wakeDurationMinutes: num(KEYS.SCREEN_SCHEDULER_WAKE_DURATION, DEFAULT_WAKE_DURATION_MINUTES),
         },
         keepScreenOn: bool(KEYS.KEEP_SCREEN_ON, true),
         autoWakeOnScreenOff: bool(KEYS.AUTO_WAKE_ON_SCREEN_OFF),
@@ -4168,6 +4347,8 @@ export const StorageService = {
         returnButtonPosition: str(KEYS.RETURN_BUTTON_POSITION, 'bottom-right'),
         overlayButtonVisible: bool(KEYS.OVERLAY_BUTTON_VISIBLE),
         volumeUp5Tap: bool(KEYS.VOLUME_UP_5TAP_ENABLED, true),
+        volumeControlMode: str(KEYS.VOLUME_CONTROL_MODE, 'normal'),
+        volumeMinimumPercent: num(KEYS.VOLUME_MINIMUM_PERCENT, 20),
         autoLaunch: bool(KEYS.AUTO_LAUNCH),
         autoRelaunchApp: bool(KEYS.AUTO_RELAUNCH_APP, true),
         backButtonMode: str(KEYS.BACK_BUTTON_MODE, 'test'),
@@ -4188,6 +4369,8 @@ export const StorageService = {
         blockFactoryReset: bool(KEYS.BLOCK_FACTORY_RESET),
         allowHardwareScreenshot: bool(KEYS.ALLOW_HARDWARE_SCREENSHOT),
         allowUsbDebugDialog: bool(KEYS.ALLOW_USB_DEBUG_DIALOG),
+        allowNfcTags: bool(KEYS.ALLOW_NFC_TAGS),
+        webNfcEnabled: bool(KEYS.WEB_NFC_ENABLED),
         allowRemoteScreenshot: bool(KEYS.ALLOW_REMOTE_SCREENSHOT),
         defaultLauncher: bool(KEYS.DEFAULT_LAUNCHER),
         screenLockCompat: bool(KEYS.SCREEN_LOCK_COMPAT),
@@ -4315,6 +4498,10 @@ export const StorageService = {
         set(KEYS.WEBVIEW_BACK_BUTTON_X_PERCENT, wbb.xPercent);
         set(KEYS.WEBVIEW_BACK_BUTTON_Y_PERCENT, wbb.yPercent);
       }
+      const wbk = g.webviewBackKey as Record<string, unknown> | undefined;
+      if (wbk && typeof wbk.enabled === 'boolean') {
+        set(KEYS.WEBVIEW_BACK_KEY_ENABLED, wbk.enabled);
+      }
       const ir = g.inactivityReturn as Record<string, unknown> | undefined;
       if (ir) {
         set(KEYS.INACTIVITY_RETURN_ENABLED, ir.enabled);
@@ -4354,6 +4541,19 @@ export const StorageService = {
       set(KEYS.DASHBOARD_TILES, g.dashboardTiles);
       if (g.dashboardIconSize !== undefined) {
         set(KEYS.DASHBOARD_ICON_SIZE, parseDashboardIconSize(g.dashboardIconSize));
+      }
+      if (g.dashboardNavButtonSize !== undefined) {
+        const size = g.dashboardNavButtonSize;
+
+        set(
+          KEYS.DASHBOARD_NAV_BUTTON_SIZE,
+          typeof size === 'number' &&
+            Number.isFinite(size) &&
+            size >= 10 &&
+            size <= 80
+            ? size
+            : 18
+        );
       }
       const dn = g.dashboardNavAutoHide as Record<string, unknown> | undefined;
       if (dn) {
@@ -4406,6 +4606,7 @@ export const StorageService = {
         set(KEYS.DISABLE_USER_ZOOM, z.disableUserZoom);
       }
       set(KEYS.DISABLE_OVERSCROLL, d.disableOverscroll);
+      set(KEYS.DARK_WEBVIEW_BACKGROUND, d.darkWebViewBackground);
       set(KEYS.PULL_TO_REFRESH, d.pullToRefresh);
       set(KEYS.CUSTOM_USER_AGENT, d.customUserAgent);
       const ss = d.screensaver as Record<string, unknown> | undefined;
@@ -4439,6 +4640,9 @@ export const StorageService = {
         set(KEYS.SCREEN_SCHEDULER_ENABLED, sch.enabled);
         set(KEYS.SCREEN_SCHEDULER_RULES, sch.rules);
         set(KEYS.SCREEN_SCHEDULER_WAKE_ON_TOUCH, sch.wakeOnTouch);
+        if (sch.wakeDurationMinutes !== undefined) {
+          set(KEYS.SCREEN_SCHEDULER_WAKE_DURATION, parseWakeDurationMinutes(sch.wakeDurationMinutes));
+        }
       }
       set(KEYS.KEEP_SCREEN_ON, d.keepScreenOn);
       set(KEYS.AUTO_WAKE_ON_SCREEN_OFF, d.autoWakeOnScreenOff);
@@ -4455,6 +4659,24 @@ export const StorageService = {
       set(KEYS.RETURN_BUTTON_POSITION, sec.returnButtonPosition);
       set(KEYS.OVERLAY_BUTTON_VISIBLE, sec.overlayButtonVisible);
       set(KEYS.VOLUME_UP_5TAP_ENABLED, sec.volumeUp5Tap);
+
+      if (
+        typeof sec.volumeControlMode === 'string' &&
+        ['normal', 'locked', 'minimum'].includes(sec.volumeControlMode)
+      ) {
+        set(KEYS.VOLUME_CONTROL_MODE, sec.volumeControlMode);
+      }
+
+      if (sec.volumeMinimumPercent !== undefined) {
+        const minimum = Number(sec.volumeMinimumPercent);
+
+        if (Number.isFinite(minimum)) {
+          set(
+            KEYS.VOLUME_MINIMUM_PERCENT,
+            String(Math.max(0, Math.min(100, Math.round(minimum))))
+          );
+        }
+      }
       set(KEYS.AUTO_LAUNCH, sec.autoLaunch);
       set(KEYS.AUTO_RELAUNCH_APP, sec.autoRelaunchApp);
       set(KEYS.BACK_BUTTON_MODE, sec.backButtonMode);
@@ -4477,6 +4699,8 @@ export const StorageService = {
       set(KEYS.BLOCK_FACTORY_RESET, sec.blockFactoryReset);
       set(KEYS.ALLOW_HARDWARE_SCREENSHOT, sec.allowHardwareScreenshot);
       set(KEYS.ALLOW_USB_DEBUG_DIALOG, sec.allowUsbDebugDialog);
+      set(KEYS.ALLOW_NFC_TAGS, sec.allowNfcTags);
+      set(KEYS.WEB_NFC_ENABLED, sec.webNfcEnabled);
       set(KEYS.ALLOW_REMOTE_SCREENSHOT, sec.allowRemoteScreenshot);
       set(KEYS.DEFAULT_LAUNCHER, sec.defaultLauncher);
       set(KEYS.SCREEN_LOCK_COMPAT, sec.screenLockCompat);

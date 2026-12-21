@@ -12,6 +12,7 @@ import { tr } from '../i18n/tr';
 
 // All storage keys to backup
 const BACKUP_KEYS = [
+  '@kiosk_dashboard_nav_button_size',
   '@kiosk_url',
   '@kiosk_auto_reload',
   '@kiosk_hide_error_url',
@@ -89,6 +90,7 @@ const BACKUP_KEYS = [
   '@kiosk_webview_back_button_enabled',
   '@kiosk_webview_back_button_x_percent',
   '@kiosk_webview_back_button_y_percent',
+  '@kiosk_webview_back_key_enabled',
   // Auto-Brightness
   '@kiosk_auto_brightness_enabled',
   '@kiosk_auto_brightness_min',
@@ -102,6 +104,7 @@ const BACKUP_KEYS = [
   '@kiosk_screen_scheduler_enabled',
   '@kiosk_screen_scheduler_rules',
   '@kiosk_screen_scheduler_wake_on_touch',
+  '@kiosk_screen_scheduler_wake_duration',
   // Keep Screen On
   '@kiosk_keep_screen_on',
   // Inactivity Return to Home
@@ -161,6 +164,7 @@ const BACKUP_KEYS = [
   '@kiosk_dashboard_tiles',
   '@kiosk_default_launcher',
   '@kiosk_disable_overscroll',
+  '@kiosk_dark_webview_background',
   '@kiosk_pull_to_refresh',
   '@kiosk_disable_user_zoom',
   '@kiosk_http_basic_auth_username',
@@ -209,6 +213,8 @@ const BACKUP_KEYS = [
   '@kiosk_allow_remote_screenshot',
   '@kiosk_allow_hardware_screenshot',
   '@kiosk_allow_usb_debug_dialog',
+  '@kiosk_allow_nfc_tags',
+  '@kiosk_web_nfc_enabled',
   '@screensaver_proximity_enabled',
   '@screensaver_motion_require_face',
   '@kiosk_restart_button_enabled',

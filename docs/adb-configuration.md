@@ -15,14 +15,17 @@
 
 - [Overview](#overview)
 - [Security Model](#security-model)
+- [Quoting JSON values](#quoting-json-values)
 - [Quick Start](#quick-start)
-- [Configuration Parameters](#configuration-parameters)
-- [Device States](#device-states)
-- [Common Commands](#common-commands)
 - [Command Reference](#command-reference)
-- [Advanced Scenarios](#advanced-scenarios)
+- [Waiting for Configuration Completion](#waiting-for-configuration-completion)
+- [Examples](#examples)
+- [JSON Configuration Format](#json-configuration-format)
+- [Complete Provisioning Script](#complete-provisioning-script)
+- [💻 PowerShell Script (Windows)](#-powershell-script-windows)
 - [Troubleshooting](#troubleshooting)
-- [Related Resources](#related-resources)
+- [Security Considerations](#security-considerations)
+- [See Also](#see-also)
 
 
 
@@ -223,8 +226,11 @@ Every key below is a straight passthrough: the value you pass is stored as-is.
 | `--es return_button_position "top-left"` | Fixed-button corner: `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `--ei return_tap_count 5` | Number of taps to open settings |
 | `--ei return_tap_timeout 1500` | Time window, in milliseconds, to complete **all** the taps, counted from the first one (default 1500). The Settings screen accepts 500 to 5000; over ADB any value works. Raise it before you drive the gesture from a script, see [Scripting the settings gesture](#scripting-the-settings-gesture) |
-| `--ez volume_up_5tap_enabled true` | Five presses of Volume Up opens settings |
+| `--ez volume_up_5tap_enabled true` | Five presses of Volume Up opens the PIN screen, including in Locked mode; the first four presses are swallowed. |
+| `--es volume_control_mode "normal"` | Media volume policy: `normal`, `locked` or `minimum`. In `locked`, the first four Volume Up presses are swallowed; the fifth still opens the PIN screen if the five-press shortcut is enabled. |
+| `--ei volume_minimum_percent 20` | Minimum media volume percentage when the policy is `minimum` (0–100; default 20) |
 | `--ez webview_back_button_enabled true` | Show an in-page back button in WebView mode |
+| `--ez webview_back_key_enabled true` | In WebView mode, the Back key (TV remote, button or gesture) goes back in the page history. Off by default: Back does nothing on the kiosk screen. Back ×5 still opens the PIN screen on a TV |
 | `--es back_button_timer_delay "10"` | Countdown in seconds when `back_button_mode` is `timer` |
 | `--ez overlay_button_visible true` | Show the floating return button in External App mode |
 | `--es overlay_button_position "bottom-right"` | Corner for that button |
@@ -242,6 +248,8 @@ Every key below is a straight passthrough: the value you pass is stored as-is.
 | `--ez block_factory_reset false` | Apply the `DISALLOW_FACTORY_RESET` restriction |
 | `--ez allow_hardware_screenshot true` | Allow the Power + Volume Down screenshot while Lock Mode is on (Device Owner only, off by default, applies the next time Lock Mode starts) |
 | `--ez allow_usb_debug_dialog true` | Let the "Allow USB debugging?" prompt appear while Lock Mode is on (Device Owner only, off by default, applies the next time Lock Mode starts; see [the troubleshooting entry](#-the-allow-usb-debugging-prompt-does-not-appear-in-lock-mode)) |
+| `--ez web_nfc_enabled true` | Let the configured HTTPS site request Web NFC access. The dialog offers one-page or persistent approval per origin. This flag does not grant permission. Off by default and independent of Lock Mode |
+| `--ez allow_nfc_tags true` | Let the system NFC service relay a scanned NFC tag to its app while Lock Mode is on, for example a Home Assistant tag (Device Owner only, off by default, applies the next time Lock Mode starts). The app the tag opens must be allowed too, as a managed app. Every screen of the NFC service can then appear over the kiosk |
 | `--ez keep_screen_on true` | Keep the display awake |
 | `--ez auto_wake_on_screen_off true` | Wake the screen again by itself when something turns it off (Settings > Display > Auto Wake on Screen Off); off by default |
 | `--ez pause_page_screen_off true` | Pause the page's own activity (timers, image fetching) while the screen is really off; off by default. A screen-off command, a lock, the power button or a schedule counts, a dimmed screensaver does not |
@@ -255,6 +263,7 @@ Every key below is a straight passthrough: the value you pass is stored as-is.
 | `--ez always_load_from_network true` | Fetch every image, script and style sheet from the network on each load, so an updated site never shows old files. Uses more data, and a page cannot show from cache while the network is down |
 | `--ez pdf_viewer_enabled true` | Open PDFs in the bundled viewer. **This is also what allows `file://` URLs**: without it the WebView refuses to load a local file, whatever the label says (see the [FAQ](faq.md)) |
 | `--ez disable_overscroll true` | Remove the elastic stretch at the top and bottom of the page. Off by default (Android's standard behaviour) |
+| `--ez dark_webview_background true` | Black instead of white behind the page while it loads or redraws, for example after the screen rotates. Meant for pages that have a dark background of their own. Off by default |
 | `--ez pull_to_refresh true` | Drag down from the top of the page to reload it, as in a browser. Off by default |
 | `--ez session_reset_button_enabled true` | Show a small button, bottom-left, that clears cookies, cache and web storage after a confirmation, then returns to the start URL. Meant for shared tablets. Off by default |
 | `--es webview_zoom_level "100"` | Page zoom, 50 to 200 |
@@ -315,6 +324,7 @@ adb shell "am start -n com.freekiosk/.MainActivity --es pin YOUR_PIN --ez url_pl
 | `--ez screen_scheduler_enabled false` | Turn the screen on and off on a schedule |
 | `--es screen_scheduler_rules '[]'` | Schedule rules, as a JSON array |
 | `--ez screen_scheduler_wake_on_touch true` | Touch wakes the screen outside scheduled hours |
+| `--es screen_scheduler_wake_duration "10"` | After a touch wakes it, the screen stays on until untouched this many **minutes** (default `10`) |
 | `--es screensaver_delay "300000"` | Inactivity before the screensaver, in **milliseconds** (`300000` = 5 minutes; `300` would be 0.3 s) |
 | `--es screensaver_brightness "0"` | Brightness while the screensaver is showing |
 
@@ -438,6 +448,56 @@ only on a tablet that is not enrolled yet: sent to a tablet that is already enro
 token is queued and then ignored (unenroll it first from Settings, Advanced, Cloud). If the
 tablet cannot reach the cloud yet, it retries every 30 seconds; a token that was refused
 (expired, already used, device limit reached) is reported on the welcome screen.
+
+### In a provisioning QR code
+
+The QR code scanned from the Android setup wizard (tap six times on the welcome screen) installs
+FreeKiosk as Device Owner. Its admin extras bundle can carry the same keys as the ADB command, so the
+tablet is configured as soon as it reaches the kiosk, with no ADB and no typing:
+
+```json
+{
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "com.freekiosk/com.freekiosk.DeviceAdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://github.com/rushb-fr/freekiosk/releases/download/vX.Y.Z/freekiosk-vX.Y.Z.apk",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM": "<SHA-256 of the APK, base64url, no padding>",
+  "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+    "pin": "2468",
+    "url": "https://example.com/screen",
+    "mqtt_enabled": "true",
+    "mqtt_broker_url": "mqtt.example.com",
+    "mqtt_port": "1883",
+    "mqtt_username": "tablet01",
+    "mqtt_password": "secret",
+    "mqtt_device_name": "tablet01"
+  }
+}
+```
+
+- The rules are those of the ADB command: `pin` is required, and the MQTT password goes to the
+  keychain. Keys that are not ADB keys are left out. Values may be strings, booleans or numbers; keys that take JSON
+  (`config`, `managed_apps`, `dashboard_tiles`) take it as a string.
+- The settings are stored during provisioning and applied once, on the first launch.
+- **Without `pin`, nothing is applied:** the settings are dropped, and the tablet starts on the welcome screen.
+- `enroll_token`, `cloud_url` and `org_id` in the same bundle still enroll the tablet in FreeKiosk
+  Cloud. As with `cloud_token` over ADB, the enrollment then replaces the local settings.
+- **The QR code holds the PIN and any password in plain text.** Anyone who can photograph it can read
+  them, so treat a printed code like the passwords it contains.
+
+### Trusted Certificates
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `--es trusted_cert_fingerprints "FP1,FP2"` | String | SHA-256 fingerprints of the self-signed certificates to trust in advance, separated by commas, semicolons or line breaks. The list **replaces** the previous one; a blank value (`' '`: `adb shell` drops an empty string) empties it |
+
+Get a fingerprint from the certificate file with `openssl x509 -noout -fingerprint -sha256 -in cert.pem`; the colons, the case and the
+`SHA256 Fingerprint=` label are accepted. Only a certificate whose fingerprint is in the list is trusted, for the page itself and for
+the resources it loads: every other self-signed certificate still shows the warning. The same list is edited on the tablet in
+**Settings > Advanced > Trusted certificates**. Like every key, the command needs the PIN. This key is read from the direct
+`--es` extra, not from the `--es config` JSON.
+
+```bash
+adb shell am start -n com.freekiosk/.MainActivity --es pin "1234" --es trusted_cert_fingerprints "65:47:40:4C:..."
+```
 
 ### Scripting the settings gesture
 
@@ -896,6 +956,25 @@ Notes:
 - `android.software.managed_users` is usually missing on the same ROMs. Device
   Owner and lock task do not need it; work profiles and secondary users do.
 
+### Device Owner set on some tablets, not on others
+
+On a fleet, `dpm set-device-owner` can fail on a few tablets (an account left on
+them, for example) while the script carries on. Check every connected tablet:
+
+```bash
+for s in $(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }'); do
+  if adb -s "$s" shell dpm list-owners | grep -q "com.freekiosk/.DeviceAdminReceiver,DeviceOwner"; then
+    echo "$s  Device Owner OK"
+  else
+    echo "$s  NO DEVICE OWNER"
+  fi
+done
+```
+
+The PowerShell version, the exact outputs and how to fix a failed tablet are in
+[Device Owner set on some tablets, not on others](installation.md#device-owner-set-on-some-tablets-not-on-others)
+and on [freekiosk.app/device-owner-check](https://freekiosk.app/device-owner-check/).
+
 ### FreeKiosk does not start after a reboot
 
 First confirm it is really the boot path that is broken, not the app:
@@ -1050,8 +1129,9 @@ The real prompt could not be triggered on the emulator (it does not enforce ADB 
 # Option 1: Factory reset (loses all data)
 adb shell am broadcast -a android.intent.action.MASTER_CLEAR
 
-# Option 2: Remove Device Owner + clear FreeKiosk data
-adb shell dpm remove-active-admin com.freekiosk/.DeviceAdminReceiver
+# Option 2: Remove Device Owner from the app (needs the PIN): Settings > Advanced > Remove Device Owner.
+# `adb shell dpm remove-active-admin` is refused on a release build (see the table above).
+# Then clear the FreeKiosk data:
 adb shell pm clear com.freekiosk
 ```
 

@@ -80,7 +80,7 @@
       "mute": "视频静音",
       "muteHint": "所有视频均无声播放",
       "defaultDuration": "默认图片时长（秒）",
-      "defaultDurationHint": "每张图片的显示时长（1-3600 秒）。可在上方为单张图片单独设置。"
+      "defaultDurationHint": "每张图片的显示时长（1-3600 秒），或填 0 让图片一直显示、不再切换，适用于单张图片或实时 MJPEG 视频流。上方可为单张图片单独设置。"
     },
     "displayOptions": {
       "title": "显示选项",
@@ -195,8 +195,8 @@
       "timeoutHint": "返回起始页前的等待时间，单位为秒（5-3600）",
       "resetOnLoad": "页面加载时重置计时器",
       "resetOnLoadHint": "WebView 中加载新页面时重新开始闲置计时",
-      "clearCache": "返回时清除缓存",
-      "clearCacheHint": "返回起始页时清除 WebView 缓存（完全重新加载）",
+      "clearCache": "返回时重置会话",
+      "clearCacheHint": "返回起始页时清除 Cookie、缓存和网站数据，让下一位使用者以未登录状态开始。如果起始页本身被使用过，也会被重置。",
       "scrollTop": "在起始页滚动到顶部",
       "scrollTopHint": "已在起始页时，平滑滚动回页面顶部",
       "info": "每次触摸都会重置计时器。\n如果已在起始页且启用了滚动到顶部，页面将向上滚动。\n在 URL 轮换、URL 计划和屏幕保护程序期间禁用。"
@@ -238,7 +238,9 @@
       "positionXHint": "水平位置：0%（左）到 100%（右）",
       "positionY": "Y 位置（%）",
       "positionYHint": "垂直位置：0%（顶部）到 100%（底部）",
-      "resetPosition": "恢复默认位置"
+      "resetPosition": "恢复默认位置",
+      "backKey": "返回键在页面中后退",
+      "backKeyHint": "返回键（电视遥控器、按键或手势）在页面历史中后退，页面可以用返回键关闭对话框。关闭时：返回键在信息亭界面上不起作用。"
     },
     "backgroundApps": {
       "title": "后台应用",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "唤醒选项",
       "wakeOnTouch": "触摸唤醒",
       "wakeOnTouchHint": "在计划休眠期间触摸屏幕时，允许屏幕临时唤醒",
+      "wakeDuration": "触摸后保持亮屏（分钟）",
+      "wakeDurationHint": "在休眠期间触摸唤醒后，屏幕会保持亮起，直到这段时间内无人触摸，然后再次休眠",
       "noWakeWarning": "休眠期间触摸不会唤醒屏幕。请使用计划唤醒时间或 REST API 重新打开屏幕。",
       "howItWorksTitle": "屏幕计划的工作原理",
       "howItWorksLine1": "• 在计划的休眠时间自动关闭屏幕",
@@ -475,6 +479,8 @@
     }
   },
   "security": {
+    "webNfc": "在网页上读取 NFC 标签",
+    "webNfcHint": "已配置的 HTTPS 网站可以请求读取 NFC 标签及其序列号。您可以仅对当前页面授权，也可以始终允许该网站读取。",
     "lockMode": {
       "title": "锁定模式",
       "enable": "启用锁定模式",
@@ -482,6 +488,7 @@
       "disabledWarning": "锁定模式禁用时，用户可以正常退出应用",
       "screenPinningInfo": "屏幕固定已启用：只有点按 5 次手势 + PIN 码才能退出",
       "noDeviceOwnerWarning": "未启用 Device Owner 时，用户可以通过返回 + 最近应用手势退出。将 FreeKiosk 设为 Device Owner 可实现完全锁定。",
+      "managedLockInfo": "您的设备管理（MDM）允许 FreeKiosk 锁定此设备：即使 FreeKiosk 不是 Device Owner，主屏幕、最近应用和返回也已被屏蔽。",
       "externalAppNoOwnerError": "需要 Device Owner：没有 Device Owner 权限时，锁定模式在外部应用模式下无法工作。",
       "externalAppOwnerInfo": "锁定模式已启用：只有在屏幕任意位置点按 5 次 + PIN 码才能退出外部应用",
       "blockPowerMenu": "屏蔽电源菜单",
@@ -499,7 +506,19 @@
       "allowHardwareScreenshotsHint": "锁定模式会对所有使用设备的人屏蔽电源 + 音量减截图组合键。启用此选项可在锁定模式开启时重新允许该组合键。届时设备前的任何人都可以截取屏幕。下次启动锁定模式时生效。",
       "allowUsbDebugDialog": "在锁定模式下允许 USB 调试提示",
       "allowUsbDebugDialogHint": "连接新电脑时，Android 会在设备上询问“允许 USB 调试吗？”。锁定模式会阻止该提示出现，因此在关闭锁定模式之前，新电脑一直处于未授权状态。启用此选项可在锁定模式开启时显示该提示。仅限 Device Owner。下次启动锁定模式时生效。仅在原生 Android 上验证过。",
-      "allowUsbDebugDialogWarning": "开启此选项期间，任何能将电脑连接到设备的人都可以看到该提示并点按“允许”，从而使该电脑获得 ADB 访问权限。系统界面的其他屏幕也不再被屏蔽。使用完毕后请关闭此选项。"
+      "allowUsbDebugDialogWarning": "开启此选项期间，任何能将电脑连接到设备的人都可以看到该提示并点按“允许”，从而使该电脑获得 ADB 访问权限。系统界面的其他屏幕也不再被屏蔽。使用完毕后请关闭此选项。",
+      "allowNfcTags": "在锁定模式下允许 NFC 标签",
+      "allowNfcTagsHint": "Android 会通过系统 NFC 服务的一个界面把扫描到的 NFC 标签交给对应的应用，而锁定模式会阻止这个界面：打开应用的标签（例如 Home Assistant 标签）因此没有任何反应。开启后可放行该界面。标签所打开的应用也必须被允许，作为受管理应用。下次锁定模式启动时生效。",
+      "allowNfcTagsWarning": "开启期间，扫描标签时系统 NFC 服务可以在自助终端之上显示它自己的界面（例如应用列表或 Wi-Fi 连接请求）。只有在你能控制标签以及谁能接触设备时才开启。"
+    },
+    "volumeControl": {
+      "volumeControl": "音量控制",
+      "volumeControlHint": "选择用户调整设备音量的方式。",
+      "volumeNormal": "正常",
+      "volumeLocked": "锁定",
+      "volumeMinimum": "最低音量",
+      "minimumVolume": "最低音量（%）",
+      "minimumVolumeHint": "用户无法将音量降低到此百分比以下。"
     },
     "autoLaunch": {
       "title": "自动启动",
@@ -657,7 +676,9 @@
       "unknownError": "未知错误",
       "leaveConfirmTitle": "退出云端管理",
       "leaveConfirmMessage": "此操作将断开设备与云端的连接，并清除所有 FreeKiosk 设置。\n\n是否继续？",
-      "unenroll": "取消注册"
+      "unenroll": "取消注册",
+      "whereIsCode": "添加设备时，注册令牌会显示在您的 FreeKiosk Cloud 控制台中。还没有账户？请在 cloud.freekiosk.app 创建。",
+      "openCloud": "打开 FreeKiosk Cloud"
     },
     "updates": {
       "title": "更新",
@@ -684,6 +705,20 @@
       "empty": "未接受任何证书",
       "expired": "已过期：",
       "expires": "到期时间："
+    },
+    "trustedCertificates": {
+      "title": "受信任的证书",
+      "hint": "通过 SHA-256 指纹提前信任某台服务器的证书，例如用于无人在旁确认警告的平板。只信任完全匹配的指纹：其他任何自签名证书仍会询问。",
+      "empty": "尚未提前信任任何证书",
+      "fingerprintLabel": "SHA-256 指纹",
+      "fingerprintHint": "粘贴以下命令的输出：openssl x509 -noout -fingerprint -sha256 -in cert.pem。也可以从证书警告中复制。",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "名称（可选）",
+      "labelPlaceholder": "Home Assistant",
+      "add": "信任此证书",
+      "invalid": "这不是 SHA-256 指纹：它是 32 字节，即 64 个十六进制字符。",
+      "removeTitle": "移除受信任的证书",
+      "removeMessage": "不再信任此证书？下次有页面使用它时会再次出现警告。"
     },
     "accessibility": {
       "title": "无障碍服务",
@@ -739,6 +774,11 @@
       "never": "永不关闭",
       "failed": "无法更改屏幕超时：{{error}}",
       "keepScreenOnNote": "“保持屏幕常亮”已开启：无论此处如何选择，自助终端界面都会保持亮起。此时长仅在打开其他应用时生效，或在关闭该开关后生效（显示选项卡）。"
+    },
+    "about": {
+      "title": "关于",
+      "rate": "在 Google Play 上评价 FreeKiosk",
+      "contact": "联系支持"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +843,14 @@
     "preview": "预览",
     "cancel": "取消",
     "update": "更新",
-    "add": "添加"
+    "add": "添加",
+    "navButtonSize": {
+      "title": "导航按钮大小",
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "xlarge": "特大"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +863,12 @@
       "title": "通过 FreeKiosk Cloud 管理设备",
       "body": "远程设置、命令和设备群组概览。",
       "connect": "连接",
+      "dismiss": "关闭"
+    },
+    "supportBanner": {
+      "title": "遇到问题了吗？",
+      "body": "请写信至 {{address}}，告诉我们哪里出了问题。",
+      "contact": "联系我们",
       "dismiss": "关闭"
     },
     "backupRestore": {
@@ -1648,6 +1701,133 @@
       "4": "周四",
       "5": "周五",
       "6": "周六"
+    }
+  },
+  "setup": {
+    "progress": "第 {{current}} 步，共 {{total}} 步",
+    "back": "返回",
+    "next": "下一步",
+    "errorGeneric": "保存时出了问题，请重试。",
+    "welcome": {
+      "title": "欢迎使用 FreeKiosk",
+      "text": "在这台设备上只显示一个网页，让访客停留在该页面上。设置大约只需一分钟。",
+      "start": "设置这台平板",
+      "startTv": "设置这台电视",
+      "cloudConnect": "连接到 FreeKiosk Cloud",
+      "advanced": "我了解 FreeKiosk：打开全部设置",
+      "cloudPin": "现在无需设置 PIN：在您设置自己的 PIN 之前，设置界面的 PIN 为 1234。"
+    },
+    "scan": {
+      "title": "扫描二维码",
+      "text": "这里可以使用两种二维码。",
+      "setupTitle": "来自 freekiosk.app 的配置码",
+      "setupText": "在 freekiosk.app/setup-qr/ 生成：要显示的页面、PIN 和一些设置，扫一次即可。",
+      "cloudTitle": "FreeKiosk Cloud 二维码",
+      "cloudText": "添加设备时显示在您的 FreeKiosk Cloud 控制台中：本设备将加入您的设备群组。",
+      "open": "打开相机",
+      "hint": "将相机对准配置码或 FreeKiosk Cloud 二维码",
+      "unknown": "这既不是 FreeKiosk 配置码，也不是 FreeKiosk Cloud 二维码。"
+    },
+    "url": {
+      "title": "要显示哪个页面？",
+      "text": "输入页面的网址，它将以全屏方式打开。",
+      "label": "页面网址",
+      "hint": "例如您的仪表板或网页应用。本地服务器也可以：http://192.168.1.20:8123",
+      "errorEmpty": "请输入页面网址。",
+      "errorInvalid": "这看起来不像网址。请尝试类似 https://example.com 的格式。",
+      "errorBlocked": "不允许使用这种类型的网址。"
+    },
+    "page": {
+      "title": "您的页面是否使用摄像头、麦克风或位置？",
+      "text": "信息亭运行后，Android 将无法再请求这些权限。请勾选页面需要的项目并立即允许。",
+      "camera": "摄像头",
+      "cameraText": "视频通话、扫描工牌或条形码、拍照",
+      "microphone": "麦克风",
+      "microphoneText": "通话、语音输入",
+      "location": "位置",
+      "locationText": "地图、查找最近的地点",
+      "hint": "不确定？跳过此步骤：之后可在 Android 设置中允许：应用 > FreeKiosk > 权限。",
+      "allow": "允许并继续"
+    },
+    "pin": {
+      "titleChoose": "选择您的 PIN",
+      "textChoose": "{{min}} 到 {{max}} 位数字。用它重新打开设置：请妥善保管。",
+      "titleConfirm": "确认您的 PIN",
+      "textConfirm": "请再输入一次相同的 PIN。",
+      "label": "PIN",
+      "confirm": "确认",
+      "errorLength": "PIN 必须为 {{min}} 到 {{max}} 位数字。",
+      "errorMismatch": "两次输入的 PIN 不一致，请重新选择。",
+      "errorSave": "无法在此设备上保存 PIN，请重试。"
+    },
+    "alive": {
+      "title": "保持运行",
+      "text": "有两件事能帮助自助终端在重启或长时间闲置后继续运行。",
+      "autoLaunchTitle": "设备重启时启动 FreeKiosk",
+      "autoLaunchText": "推荐：断电后页面会自动恢复。",
+      "batteryTitle": "不让 Android 暂停应用",
+      "batteryText": "允许 FreeKiosk 忽略电池优化，使页面持续运行。",
+      "batteryAllow": "允许"
+    },
+    "lock": {
+      "title": "锁定设备",
+      "text": "只有访客无法离开页面，自助终端才有意义。",
+      "lockTitle": "锁定此设备（推荐）",
+      "lockText": "Android 会请您确认一次。要离开页面，请使用秘密手势和您的 PIN。",
+      "lockTextOwner": "此设备可使用完全锁定：访客无法离开页面。",
+      "laterTitle": "暂不",
+      "laterText": "您可以稍后在设置的“安全”选项卡中锁定。",
+      "fullTitle": "想要完全锁定吗？",
+      "fullText": "Device Owner 模式还会锁定导航栏和电源菜单。只需用电脑设置一次。",
+      "fullLink": "阅读指南",
+      "tvTitle": "锁定电视",
+      "tvText": "电视无法像平板那样锁定。要让访客停留在页面上，FreeKiosk 需要 Device Owner 模式，只需在电脑上设置一次。没有它自助终端也能运行，您可以稍后再添加。"
+    },
+    "ready": {
+      "title": "您的自助终端已就绪",
+      "text": "访客只能看到该页面。下面是返回设置的方法。",
+      "settingsTitle": "打开设置",
+      "tapStep": "在同一位置，{{seconds}} 秒内快速点按 {{count}} 次。",
+      "pinStep": "然后输入您的 PIN。",
+      "practiceHint": "在这里试试：点按 {{count}} 次",
+      "practiceDone": "就是这个手势",
+      "volume": "您也可以按 5 次音量增大键。",
+      "tvBack": "连续按 5 次“返回”键，然后输入您的 PIN。",
+      "pinningNote": "Android 会请您确认锁定。",
+      "start": "启动自助终端",
+      "openSettings": "先打开设置",
+      "bootTitle": "开机自动启动还需要一项权限",
+      "bootText": "没有“显示在其他应用上层”权限，Android 会阻止 FreeKiosk 在重启后自动启动。请允许该权限，然后返回此处。",
+      "bootAllow": "允许",
+      "cloudTitle": "有多台设备？在 FreeKiosk Cloud 中统一管理"
+    },
+    "qr": {
+      "title": "设置二维码",
+      "apply": "使用此设置",
+      "on": "开",
+      "off": "关",
+      "secretsWarning": "此二维码包含 PIN 或 API 密钥。任何拍下它的人都能知道：请妥善保管。",
+      "pinMissing": "此二维码不含 PIN：你将在此设备上自行选择。",
+      "errorApiKeySave": "无法保存 API 密钥。请重试。",
+      "error": {
+        "notQr": "这不是 FreeKiosk 设置二维码。",
+        "version": "此二维码是为更新版本的 FreeKiosk 生成的。请更新应用后重新扫描。",
+        "expired": "此二维码已过期。请在 freekiosk.app/setup-qr/ 重新生成。",
+        "invalidUrl": "此二维码中的页面地址无效。",
+        "invalidField": "此二维码包含 FreeKiosk 无法使用的值（{{field}}）。"
+      },
+      "summary": {
+        "page": "页面：{{url}}",
+        "kiosk": "锁定设备：{{value}}",
+        "autoLaunch": "开机启动：{{value}}",
+        "orientation": "屏幕方向：{{value}}",
+        "brightness": "亮度：{{value}} %",
+        "statusBar": "状态栏：{{value}}",
+        "pin": "PIN：已包含在二维码中",
+        "apiKey": "REST API 密钥：已包含在二维码中（将启用 REST API）",
+        "expires": "有效期至 {{date}}",
+        "unused": "此应用不使用：{{list}}"
+      }
     }
   }
 }

@@ -35,7 +35,8 @@ import {
 } from '../types/dashboard';
 import DashboardGrid from '../components/DashboardGrid';
 import type { MediaItem, MediaFitMode } from '../types/mediaPlayer';
-import { ScreenScheduleRule, getNextWakeTime, getActiveSleepRule, getNextSleepTime } from '../types/screenScheduler';
+import { getLastScheduleInteraction, markScheduleInteraction } from '../utils/scheduleInteraction';
+import { ScreenScheduleRule, getNextWakeTime, getActiveSleepRule, getNextSleepTime, DEFAULT_WAKE_DURATION_MINUTES, isTouchWakeActive, parseWakeDurationMinutes } from '../types/screenScheduler';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import Icon from '../components/Icon';
@@ -132,6 +133,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   const [showVolume, setShowVolume] = useState(true);
   const [showTime, setShowTime] = useState(true);
   const [statusBarTheme, setStatusBarTheme] = useState<'dark' | 'light'>('dark');
+  const [dashboardNavButtonSize, setDashboardNavButtonSize] = useState(18);
   const timerRef = useRef<any>(null);
 
   // External app states
@@ -228,6 +230,11 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   const [screenSchedulerWakeOnTouch, setScreenSchedulerWakeOnTouch] = useState<boolean>(true);
   const [isScheduledSleep, setIsScheduledSleep] = useState<boolean>(false); // true when screen is OFF due to scheduler
   const screenSchedulerTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Wake on touch keeps the screen up while it is in use: the scheduler does not (re-)enter
+  // sleep until nobody has touched it for this many minutes.
+  const screenSchedulerWakeDurationRef = useRef<number>(DEFAULT_WAKE_DURATION_MINUTES);
+  const checkScreenScheduleRef = useRef<() => void>(() => {});
+  const touchWakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Keep Screen On setting
   const [keepScreenOn, setKeepScreenOn] = useState<boolean>(true);
@@ -276,6 +283,9 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   const [webViewBackButtonXPercent, setWebViewBackButtonXPercent] = useState<number>(2);
   const [webViewBackButtonYPercent, setWebViewBackButtonYPercent] = useState<number>(10);
   const [canGoBack, setCanGoBack] = useState<boolean>(false);
+  // Back key goes back in the page (#471). A ref, not state: the Back handler below is
+  // registered once and must read the current value.
+  const webViewBackKeyEnabledRef = useRef<boolean>(false);
 
   // Restart Button (top-right overlay, long-press reloads the WebView)
   const [restartButtonEnabled, setRestartButtonEnabled] = useState<boolean>(false);
@@ -328,7 +338,9 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [zoomMode, setZoomMode] = useState<string>('standard');
   const [disableUserZoom, setDisableUserZoom] = useState<boolean>(false);
+  const [webNfcEnabled, setWebNfcEnabled] = useState(false);
   const [disableOverscroll, setDisableOverscroll] = useState<boolean>(false);
+  const [darkWebViewBackground, setDarkWebViewBackground] = useState<boolean>(false);
   const [pullToRefresh, setPullToRefresh] = useState<boolean>(false);
   const [sessionResetButtonEnabled, setSessionResetButtonEnabled] = useState<boolean>(false);
   const [customUserAgent, setCustomUserAgent] = useState<string>('');
@@ -467,7 +479,14 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   useEffect(() => {
     revokeSettingsAccess();
     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-      // Consume the back gesture — do nothing in kiosk mode
+      // Opt-in (#471): in WebView mode, Back steps back in the page history, so a page can
+      // close a dialog on Back (history.pushState + popstate). Android's WebView never hands
+      // Back to the page as a key event, so this is the only way it can see it. With no
+      // history, goBack() does nothing, which is the default behaviour below.
+      if (webViewBackKeyEnabledRef.current && displayModeRef.current === 'webview') {
+        webViewRef.current?.goBack();
+      }
+      // Consume the back gesture: it never leaves the kiosk screen
       return true;
     });
     return () => backHandler.remove();
@@ -521,7 +540,8 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   // #156: end the current visitor's session. The native call wipes the WebView cache,
   // cookies and web storage and resolves once the cookies are really gone; only then does
   // the remount load the start URL, so the new page cannot read the old session.
-  const handleResetSession = useCallback(async (): Promise<void> => {
+  // Also used by the inactivity return when "Clear Cache on Return" is on (#475).
+  const wipeWebViewSession = useCallback(async (): Promise<void> => {
     try {
       await HttpServerModule?.clearWebViewSession?.();
     } catch (error) {
@@ -530,9 +550,13 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
     // The HTTP cache is wiped on a background thread that the native call does not wait
     // for. A page requested during that window fails with ERR_CONTENT_LENGTH_MISMATCH.
     await new Promise<void>(resolve => setTimeout(resolve, 3000));
+  }, []);
+
+  const handleResetSession = useCallback(async (): Promise<void> => {
+    await wipeWebViewSession();
     setUrl(baseUrl);
     setWebViewKey(prev => prev + 1);
-  }, [baseUrl]);
+  }, [baseUrl, wipeWebViewSession]);
 
   // Cloud sync: start heartbeat loop on mount, reload settings on config push
   useEffect(() => {
@@ -836,15 +860,24 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
           // TTS is handled natively by HttpServerModule TextToSpeech
           console.log('[API] TTS request (handled natively):', text);
         },
-        onSetVolume: async (value: number) => {
+        onSetVolume: async (value: number): Promise<boolean> => {
           try {
-            // API sends 0-100, native module handles it
-            if (HttpServerModule?.setVolume) {
-              await HttpServerModule.setVolume(value);
+            if (!HttpServerModule?.setVolume) {
+              return false;
             }
+
+            const applied = await HttpServerModule.setVolume(value);
+
+            if (applied !== true) {
+              console.warn('[API] Volume change blocked by volume policy');
+              return false;
+            }
+
             console.log('[API] Volume set to', value);
+            return true;
           } catch (error) {
             console.error('[API] Error setting volume:', error);
+            return false;
           }
         },
         onRotationStart: () => {
@@ -1425,12 +1458,15 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
 
   // Fade the black dim layer in. Its cleanup resets it to transparent, so the next
   // activation starts from 0 instead of flashing black for a frame.
+  // JS-driven on purpose: natively driven, the layer that has just mounted sometimes showed
+  // the end value (fully black at full brightness) for a moment before fading in, and a fade
+  // stopped early reported its value back after the reset, so the next one started there.
   useEffect(() => {
     if (!isScreensaverActive || screensaverType !== 'dim' || screensaverFadeMs <= 0) return;
     const fade = Animated.timing(screensaverFadeOpacity, {
       toValue: 1,
       duration: screensaverFadeMs,
-      useNativeDriver: true,
+      useNativeDriver: false,
     });
     fade.start();
     ignoreCameraMotionUntilRef.current = Date.now() + screensaverFadeMs + FADE_MOTION_SETTLE_MS;
@@ -1743,6 +1779,11 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       setTimeout(() => {
         console.log('[ScreenScheduler] 📢 Native SLEEP alarm received');
         if (!isScheduledSleepRef.current) {
+          // In use when the sleep time came: the touch-wake timer puts it to sleep later
+          if (screenSchedulerWakeOnTouchRef.current && isTouchWakeActive(getLastScheduleInteraction(), screenSchedulerWakeDurationRef.current, Date.now())) {
+            console.log('[ScreenScheduler] Sleep deferred — the screen is in use');
+            return;
+          }
           const activeRule = getActiveSleepRule(screenSchedulerRules, new Date());
           if (activeRule) {
             enterScheduledSleep(activeRule);
@@ -1792,6 +1833,11 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       const shouldSleep = activeRule !== null;
 
       if (shouldSleep && !isScheduledSleepRef.current) {
+        // Someone is using the screen (a touch woke it, or the window began mid-use): stay
+        // awake until it has been untouched for the wake duration
+        if (screenSchedulerWakeOnTouchRef.current && isTouchWakeActive(getLastScheduleInteraction(), screenSchedulerWakeDurationRef.current, Date.now())) {
+          return;
+        }
         // Enter sleep — this is the primary entry path
         enterScheduledSleep(activeRule!);
       } else if (!shouldSleep && isScheduledSleepRef.current) {
@@ -1800,6 +1846,8 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
         exitScheduledSleep();
       }
     };
+
+    checkScreenScheduleRef.current = checkScreenSchedule;
 
     // Check immediately
     checkScreenSchedule();
@@ -1814,8 +1862,24 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
         clearInterval(screenSchedulerTimerRef.current);
         screenSchedulerTimerRef.current = null;
       }
+      if (touchWakeTimerRef.current) {
+        clearTimeout(touchWakeTimerRef.current);
+        touchWakeTimerRef.current = null;
+      }
+      checkScreenScheduleRef.current = () => {};
     };
   }, [screenSchedulerEnabled, screenSchedulerRules, enterScheduledSleep, exitScheduledSleep]);
+
+  // Every interaction restarts the wake duration; when it runs out untouched, check the
+  // schedule at once rather than at the next 30 s tick.
+  const noteScheduleInteraction = useCallback(() => {
+    markScheduleInteraction();
+    if (touchWakeTimerRef.current) clearTimeout(touchWakeTimerRef.current);
+    touchWakeTimerRef.current = setTimeout(() => {
+      touchWakeTimerRef.current = null;
+      checkScreenScheduleRef.current();
+    }, screenSchedulerWakeDurationRef.current * 60_000 + 1000);
+  }, []);
 
 
   useEffect(() => {
@@ -2034,6 +2098,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       const savedShowVolume = bool(K.STATUS_BAR_SHOW_VOLUME, true);
       const savedShowTime = bool(K.STATUS_BAR_SHOW_TIME, true);
       const savedStatusBarTheme = (str(K.STATUS_BAR_THEME) === 'light' ? 'light' : 'dark') as 'dark' | 'light';
+      const savedDashboardNavButtonSize = num(K.DASHBOARD_NAV_BUTTON_SIZE, 18);
 
       // #239: this MUST be applied before the URL. It drives allowFileAccess,
       // allowFileAccessFromFileURLs, allowUniversalAccessFromFileURLs and the file://*
@@ -2051,6 +2116,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       }
       pdfViewerEnabledRef.current = savedPdfViewerEnabled;
       setPdfViewerEnabled(savedPdfViewerEnabled);
+      setWebNfcEnabled(bool(K.WEB_NFC_ENABLED, false));
 
       if (savedUrl) setUrl(savedUrl);
       setAutoReload(savedAutoReload);
@@ -2093,6 +2159,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       setShowVolume(savedShowVolume);
       setShowTime(savedShowTime);
       setStatusBarTheme(savedStatusBarTheme);
+      setDashboardNavButtonSize(savedDashboardNavButtonSize);
 
       // Load external app settings
       const savedDisplayMode = (str(K.DISPLAY_MODE) ?? 'webview') as 'webview' | 'external_app' | 'media_player';
@@ -2214,6 +2281,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       setWebViewBackButtonEnabled(savedWebViewBackButtonEnabled);
       setWebViewBackButtonXPercent(savedWebViewBackButtonXPercent);
       setWebViewBackButtonYPercent(savedWebViewBackButtonYPercent);
+      webViewBackKeyEnabledRef.current = bool(K.WEBVIEW_BACK_KEY_ENABLED, false);
 
       const savedRestartButtonEnabled = bool(K.RESTART_BUTTON_ENABLED, false);
       const savedRestartButtonLongPressSeconds = num(K.RESTART_BUTTON_LONG_PRESS_SECONDS, 5);
@@ -2244,6 +2312,9 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       setScreenSchedulerEnabled(savedScreenSchedulerEnabled);
       setScreenSchedulerRules(savedScreenSchedulerRules);
       setScreenSchedulerWakeOnTouch(savedScreenSchedulerWakeOnTouch);
+      screenSchedulerWakeDurationRef.current = parseWakeDurationMinutes(
+        num(K.SCREEN_SCHEDULER_WAKE_DURATION, DEFAULT_WAKE_DURATION_MINUTES),
+      );
       
       // Load Keep Screen On setting
       const savedKeepScreenOn = bool(K.KEEP_SCREEN_ON, true);
@@ -2316,6 +2387,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       const savedDisableUserZoom = bool(K.DISABLE_USER_ZOOM, false);
       setDisableUserZoom(savedDisableUserZoom);
       setDisableOverscroll(bool(K.DISABLE_OVERSCROLL, false));
+      setDarkWebViewBackground(bool(K.DARK_WEBVIEW_BACKGROUND, false));
       setPullToRefresh(bool(K.PULL_TO_REFRESH, false));
       setSessionResetButtonEnabled(bool(K.SESSION_RESET_BUTTON_ENABLED, false));
 
@@ -2691,6 +2763,11 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
   // Simple approach: use a single ref for the "last user interaction" timestamp
   // A single useEffect manages the timer based on all relevant state
   const lastUserInteractionRef = useRef<number>(Date.now());
+  // #475: a tap on the page since the session was last wiped. On the start page, "Clear
+  // Cache on Return" wipes only after someone has used it (a login form can sit on the
+  // start address), rather than reloading an untouched page every time the delay runs out.
+  // Taps only: scrolls and navigations are also reported by the page itself.
+  const tappedSinceSessionWipeRef = useRef<boolean>(false);
 
   const clearInactivityReturnTimer = useCallback(() => {
     if (inactivityReturnTimerRef.current) {
@@ -2771,12 +2848,27 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       console.log(`[InactivityReturn] tick — elapsed=${Math.round(elapsed/1000)}s / ${inactivityReturnDelay}s, currentWebViewUrl="${currentWebViewUrlRef.current}"`);
       if (elapsed >= delayMs) {
         // Time's up — check if we need to return
+        // #475: "Clear Cache on Return" wipes cookies, cache and web storage like the
+        // Session Reset button, and only then shows the start page, so the next visitor
+        // cannot reach the previous one's session.
+        const wipeThen = (show: () => void) => {
+          if (!inactivityReturnClearCache) {
+            show();
+            return;
+          }
+          console.log('[InactivityReturn] Clearing the session before returning');
+          tappedSinceSessionWipeRef.current = false;
+          wipeWebViewSession().then(show);
+        };
+
         if (dashboardModeEnabled && !dashboardShowGrid) {
           // Dashboard mode: return to grid and reset webview for next tile open
           console.log(`[InactivityReturn] 🔄 RETURNING to dashboard grid NOW`);
-          setDashboardShowGrid(true);
-          setWebViewKey(prev => prev + 1);
-          setKeptTileIds([]);
+          wipeThen(() => {
+            setDashboardShowGrid(true);
+            setWebViewKey(prev => prev + 1);
+            setKeptTileIds([]);
+          });
         } else if (baseUrl) {
           const currentUrl = currentWebViewUrlRef.current || url;
           const normalizedCurrent = currentUrl.replace(/\/+$/, '').toLowerCase();
@@ -2785,7 +2877,13 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
           console.log(`[InactivityReturn] TIME'S UP — currentUrl="${normalizedCurrent}" vs baseUrl="${normalizedBase}" — same=${normalizedCurrent === normalizedBase}`);
 
           if (normalizedCurrent === normalizedBase) {
-            if (inactivityReturnScrollTop && webViewRef.current) {
+            if (inactivityReturnClearCache && tappedSinceSessionWipeRef.current) {
+              console.log('[InactivityReturn] Start page was used, clearing the session');
+              wipeThen(() => {
+                setUrl(baseUrl);
+                setWebViewKey(prev => prev + 1);
+              });
+            } else if (inactivityReturnScrollTop && webViewRef.current) {
               console.log('[InactivityReturn] Already on start page — scrolling to top');
               webViewRef.current.scrollToTop();
             } else {
@@ -2795,8 +2893,10 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
             console.log(`[InactivityReturn] 🔄 RETURNING to start page NOW`);
             // Always force a full WebView reload — because setUrl alone won't work
             // when the WebView navigated internally (url state hasn't changed)
-            setUrl(baseUrl);
-            setWebViewKey(prev => prev + 1);
+            wipeThen(() => {
+              setUrl(baseUrl);
+              setWebViewKey(prev => prev + 1);
+            });
           }
         }
         // Reset timestamp and schedule next check
@@ -2812,7 +2912,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
     inactivityReturnTimerRef.current = setTimeout(tick, delayMs);
 
     return () => clearInactivityReturnTimer();
-  }, [inactivityReturnEnabled, inactivityReturnDelay, inactivityReturnClearCache, inactivityReturnScrollTop, displayMode, baseUrl, url, isFocused, urlRotationEnabled, urlRotationList.length, activeScheduledEvent, dashboardModeEnabled, dashboardShowGrid]);
+  }, [inactivityReturnEnabled, inactivityReturnDelay, inactivityReturnClearCache, inactivityReturnScrollTop, displayMode, baseUrl, url, isFocused, urlRotationEnabled, urlRotationList.length, activeScheduledEvent, dashboardModeEnabled, dashboardShowGrid, wipeWebViewSession]);
 
   // Ref for 5-tap debounce (prevent multiple events per tap)
   const lastTapTimeRef = useRef<number>(0);
@@ -2864,10 +2964,12 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       }
     }
 
-    // If in scheduled sleep and wake on touch IS enabled, wake the screen temporarily
-    // The scheduler interval will re-enter sleep at the next 30s check if still in window
+    // Keeps the screen up inside a sleep window until it has been untouched for the wake duration
+    noteScheduleInteraction();
+
+    // If in scheduled sleep and wake on touch IS enabled, wake the screen
     if (isScheduledSleepRef.current && screenSchedulerWakeOnTouchRef.current) {
-      console.log('[KioskScreen] Waking from scheduled sleep via touch (temporary)');
+      console.log('[KioskScreen] Waking from scheduled sleep via touch');
       await exitScheduledSleep();
     }
     
@@ -2896,6 +2998,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       }
     } else {
       markUserInteraction();
+      if (event?.isTap) tappedSinceSessionWipeRef.current = true;
     }
 
     // N-tap detection for WebView/MediaPlayer mode - Only count dedicated 'tap' events from clicks
@@ -2967,7 +3070,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       }, returnTapTimeout - (now - lastTapTimeRef.current));
     }
   // returnMode too: without it, a page kept counting taps toward PIN after a fixed button was chosen
-  }, [displayMode, navigation, resetTimer, clearTimer, markUserInteraction, returnMode, returnTapCount, returnTapTimeout, defaultBrightness, TAP_PROXIMITY_RADIUS, exitScheduledSleep]);
+  }, [displayMode, navigation, resetTimer, clearTimer, markUserInteraction, returnMode, returnTapCount, returnTapTimeout, defaultBrightness, TAP_PROXIMITY_RADIUS, exitScheduledSleep, noteScheduleInteraction]);
 
 
   const onScreensaverTap = useCallback(async () => {
@@ -2977,10 +3080,12 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       return;
     }
     
-    // If waking from scheduled sleep via touch, actually exit sleep to restore brightness
-    // The scheduler interval will re-enter sleep at the next 30s check if still in window
+    noteScheduleInteraction();
+
+    // If waking from scheduled sleep via touch, actually exit sleep to restore brightness.
+    // It sleeps again once untouched for the wake duration (noteScheduleInteraction).
     if (isScheduledSleepRef.current && screenSchedulerWakeOnTouchRef.current) {
-      console.log('[KioskScreen] Waking from scheduled sleep via screensaver tap (temporary)');
+      console.log('[KioskScreen] Waking from scheduled sleep via screensaver tap');
       await exitScheduledSleep();
     }
     
@@ -3004,7 +3109,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
         console.error('[KioskScreen] Error restoring brightness on tap:', error);
       }
     }
-  }, [resetTimer, defaultBrightness, autoBrightnessEnabled, exitScheduledSleep]);
+  }, [resetTimer, defaultBrightness, autoBrightnessEnabled, exitScheduledSleep, noteScheduleInteraction]);
 
   // #266: the dim overlay over the external app was tapped. It has already removed itself;
   // run the same dismissal as a tap on FreeKiosk's own screensaver. Read through a ref:
@@ -3492,6 +3597,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
       showTime={statusBarEnabled && showTime}
       theme={statusBarTheme}
       dashboardMode={dashboardModeEnabled}
+      navButtonSize={dashboardNavButtonSize}
       navCanGoBack={navState.canGoBack}
       navCanGoForward={navState.canGoForward}
       navTitle={dashboardShowGrid ? 'Dashboard' : navState.title}
@@ -3515,6 +3621,7 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
     hideErrorUrl,
     alwaysLoadFromNetwork,
     disableOverscroll,
+    darkWebViewBackground,
     pullToRefresh,
     silentPrintWindowPrint,
     keyboardMode,
@@ -3538,11 +3645,14 @@ const KioskScreen: React.FC<KioskScreenProps> = ({ navigation }) => {
     basicAuthCredential,
     onRenderProcessGone: handleWebViewRenderProcessGone,
     mediaGuard: pauseWebMediaWhenHidden,
-  }), [autoReload, hideErrorUrl, alwaysLoadFromNetwork, disableOverscroll, pullToRefresh, silentPrintWindowPrint,
+    webNfcEnabled,
+    webNfcPaused: !isFocused || isScreensaverActive || isScheduledSleep,
+  }), [autoReload, hideErrorUrl, alwaysLoadFromNetwork, disableOverscroll, darkWebViewBackground, pullToRefresh, silentPrintWindowPrint,
     keyboardMode, onJsExecuted, webViewBackButtonEnabled, urlFilterEnabled, urlFilterMode,
     urlFilterList, urlFilterShowFeedback, pdfViewerEnabled, windowPrintEnabled, printPaperSize,
     silentPrintEnabled, escPosWidthDots, escPosCut, escPosFeedLines, printOrigins, zoomLevel, zoomMode,
-    disableUserZoom, customUserAgent, basicAuthCredential, handleWebViewRenderProcessGone, pauseWebMediaWhenHidden]);
+    disableUserZoom, customUserAgent, basicAuthCredential, handleWebViewRenderProcessGone, pauseWebMediaWhenHidden,
+    webNfcEnabled, isFocused, isScreensaverActive, isScheduledSleep]);
 
   // Latest callbacks for the kept tiles' handlers, which are created once per tile.
   const keptTileCallbacksRef = useRef({ onUserInteraction, markUserInteraction });

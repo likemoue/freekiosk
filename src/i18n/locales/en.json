@@ -80,7 +80,7 @@
       "mute": "Mute Videos",
       "muteHint": "Play all videos without audio",
       "defaultDuration": "Default Image Duration (seconds)",
-      "defaultDurationHint": "How long to display each image (1-3600s). Per-image override available above."
+      "defaultDurationHint": "How long to display each image (1-3600s), or 0 to keep it on screen with no end, for a single image or a live MJPEG stream. Per-image override available above."
     },
     "displayOptions": {
       "title": "Display Options",
@@ -195,8 +195,8 @@
       "timeoutHint": "Time in seconds before returning to start page (5-3600)",
       "resetOnLoad": "Reset Timer on Page Load",
       "resetOnLoadHint": "Restart the inactivity timer when a new page loads within the WebView",
-      "clearCache": "Clear Cache on Return",
-      "clearCacheHint": "Clear the WebView cache when returning to the start page (full reload)",
+      "clearCache": "Reset the session on return",
+      "clearCacheHint": "When returning to the start page, clear cookies, cache and site data, so the next person starts signed out. If the start page itself was used, it is reset too.",
       "scrollTop": "Scroll to Top on Start Page",
       "scrollTopHint": "Smoothly scroll back to the top of the page when already on the start page",
       "info": "The timer resets on every touch interaction.\nIf already on the start page and scroll-to-top is enabled, the page will scroll up.\nDisabled during URL Rotation, URL Planner, and Screensaver."
@@ -238,7 +238,9 @@
       "positionXHint": "Horizontal position: 0% (left) to 100% (right)",
       "positionY": "Position Y (%)",
       "positionYHint": "Vertical position: 0% (top) to 100% (bottom)",
-      "resetPosition": "Reset to Default Position"
+      "resetPosition": "Reset to Default Position",
+      "backKey": "Back key goes back in the page",
+      "backKeyHint": "The Back key (TV remote, button or gesture) steps back in the page history. Lets a page close a dialog on Back. Off: Back does nothing on the kiosk screen."
     },
     "backgroundApps": {
       "title": "Background Apps",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "Wake Options",
       "wakeOnTouch": "Wake on Touch",
       "wakeOnTouchHint": "Allow the screen to wake up temporarily when touched during a scheduled sleep period",
+      "wakeDuration": "Stay awake after a touch (minutes)",
+      "wakeDurationHint": "After a touch wakes the screen during a sleep period, it stays on until nobody has touched it for this long, then sleeps again",
       "noWakeWarning": "Touch will not wake the screen during sleep periods. Use the scheduled wake time or REST API to turn screen back on.",
       "howItWorksTitle": "How Screen Schedule Works",
       "howItWorksLine1": "• Screen turns OFF automatically at the scheduled sleep time",
@@ -436,6 +440,11 @@
       "pullToRefresh": "Pull Down to Refresh",
       "pullToRefreshHint": "Drag down from the top of the page to reload it, as in a browser. Does nothing when the page or the list under your finger is scrolled."
     },
+    "webViewBackground": {
+      "title": "Page Background",
+      "dark": "Black Page Background",
+      "darkHint": "Show black instead of white behind the page while it loads or redraws, for example when the screen wakes up rotated. Meant for pages that have a dark background of their own."
+    },
     "userAgent": {
       "title": "User Agent",
       "label": "Custom User Agent",
@@ -475,6 +484,8 @@
     }
   },
   "security": {
+    "webNfc": "Read NFC tags on web pages",
+    "webNfcHint": "Let the configured HTTPS site ask to read NFC tags and their serial numbers. Choose access for the current page or always allow this site.",
     "lockMode": {
       "title": "Lock Mode",
       "enable": "Enable Lock Mode",
@@ -482,6 +493,7 @@
       "disabledWarning": "With Lock Mode disabled, users can exit the app normally",
       "screenPinningInfo": "Screen pinning enabled: Only 5-tap gesture + PIN code allows exit",
       "noDeviceOwnerWarning": "Without Device Owner, users can exit via Back + Recent Apps gesture. Set FreeKiosk as Device Owner for complete lockdown.",
+      "managedLockInfo": "Your device management (MDM) allows FreeKiosk to lock this device: Home, Recent Apps and Back are blocked even though FreeKiosk is not Device Owner.",
       "externalAppNoOwnerError": "Device Owner required: Lock Mode will not work in External App mode without Device Owner privileges.",
       "externalAppOwnerInfo": "Lock Mode enabled: Only 5-tap anywhere on screen + PIN code allows exit from external app",
       "blockPowerMenu": "Block Power Menu",
@@ -499,7 +511,19 @@
       "allowHardwareScreenshotsHint": "Lock Mode blocks the Power+Volume Down screenshot combo for everyone using the device. Enable this to allow it again while Lock Mode is on. Anyone in front of the device can then capture the screen. Takes effect the next time Lock Mode starts.",
       "allowUsbDebugDialog": "Allow the USB Debugging Prompt In Lock Mode",
       "allowUsbDebugDialogHint": "When a new computer is plugged in, Android asks on the device \"Allow USB debugging?\". Lock Mode keeps that prompt from appearing, so a new computer stays unauthorized until Lock Mode is turned off. Enable this to let the prompt appear while Lock Mode is on. Device Owner only. Takes effect the next time Lock Mode starts. Checked on stock Android only.",
-      "allowUsbDebugDialogWarning": "While this is on, anyone who can plug a computer into the device can see the prompt and tap Allow, which gives that computer ADB access. Other screens of the system interface are no longer blocked either. Turn it off when you are done."
+      "allowUsbDebugDialogWarning": "While this is on, anyone who can plug a computer into the device can see the prompt and tap Allow, which gives that computer ADB access. Other screens of the system interface are no longer blocked either. Turn it off when you are done.",
+      "allowNfcTags": "Allow NFC Tags In Lock Mode",
+      "allowNfcTagsHint": "Android hands a scanned NFC tag to its app through a screen of the system NFC service, which Lock Mode blocks: a tag that opens an app (a Home Assistant tag, for example) then does nothing. Turn this on to let that screen through. The app the tag opens must be allowed too, as a managed app. Applies the next time Lock Mode starts.",
+      "allowNfcTagsWarning": "While this is on, the system NFC service can show its own screens over the kiosk when a tag is scanned (for example a list of apps or a Wi-Fi connection request). Only turn it on if you control the tags and who can reach the device."
+    },
+    "volumeControl": {
+      "volumeControl": "Volume Control",
+      "volumeControlHint": "Choose how users can adjust the device volume.",
+      "volumeNormal": "Normal",
+      "volumeLocked": "Locked",
+      "volumeMinimum": "Minimum Volume",
+      "minimumVolume": "Minimum Volume (%)",
+      "minimumVolumeHint": "Users cannot lower the volume below this percentage."
     },
     "autoLaunch": {
       "title": "Auto Launch",
@@ -657,7 +681,9 @@
       "unknownError": "Unknown error",
       "leaveConfirmTitle": "Leave Cloud Management",
       "leaveConfirmMessage": "This will disconnect the device from the cloud and wipe all FreeKiosk settings.\n\nContinue?",
-      "unenroll": "Unenroll"
+      "unenroll": "Unenroll",
+      "whereIsCode": "The enrollment token is shown in your FreeKiosk Cloud dashboard when you add a device. No account yet? Create one on cloud.freekiosk.app.",
+      "openCloud": "Open FreeKiosk Cloud"
     },
     "updates": {
       "title": "Updates",
@@ -684,6 +710,20 @@
       "empty": "No certificates accepted",
       "expired": "Expired: ",
       "expires": "Expires: "
+    },
+    "trustedCertificates": {
+      "title": "Trusted certificates",
+      "hint": "Trust a server's certificate in advance by its SHA-256 fingerprint, for example for a tablet nobody is in front of to accept the warning. Only an exact match is trusted: any other self-signed certificate still asks.",
+      "empty": "No certificate trusted in advance",
+      "fingerprintLabel": "SHA-256 fingerprint",
+      "fingerprintHint": "Paste the output of: openssl x509 -noout -fingerprint -sha256 -in cert.pem. You can also copy it from the certificate warning.",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "Name (optional)",
+      "labelPlaceholder": "Home Assistant",
+      "add": "Trust this certificate",
+      "invalid": "This is not a SHA-256 fingerprint: it has 32 bytes, 64 hexadecimal characters.",
+      "removeTitle": "Remove trusted certificate",
+      "removeMessage": "Stop trusting this certificate? The warning will appear again the next time a page uses it."
     },
     "accessibility": {
       "title": "Accessibility Service",
@@ -739,6 +779,11 @@
       "never": "Never turn off",
       "failed": "Could not change the screen timeout: {{error}}",
       "keepScreenOnNote": "“Keep Screen On” is on: the kiosk screen stays lit whatever is chosen here. This timeout works while another app is open, or once that switch is off (Display tab)."
+    },
+    "about": {
+      "title": "About",
+      "rate": "Rate FreeKiosk on Google Play",
+      "contact": "Contact support"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +848,14 @@
     "preview": "Preview",
     "cancel": "Cancel",
     "update": "Update",
-    "add": "Add"
+    "add": "Add",
+    "navButtonSize": {
+      "title": "Navigation Button Size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "xlarge": "Extra large"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +868,12 @@
       "title": "Manage your devices from FreeKiosk Cloud",
       "body": "Remote settings, commands and fleet overview.",
       "connect": "Connect",
+      "dismiss": "Close"
+    },
+    "supportBanner": {
+      "title": "Something not working?",
+      "body": "Write to {{address}} and tell us what went wrong.",
+      "contact": "Write to us",
       "dismiss": "Close"
     },
     "backupRestore": {
@@ -1648,6 +1706,133 @@
       "4": "Thu",
       "5": "Fri",
       "6": "Sat"
+    }
+  },
+  "setup": {
+    "progress": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "errorGeneric": "Something went wrong while saving. Please try again.",
+    "welcome": {
+      "title": "Welcome to FreeKiosk",
+      "text": "Show one web page on this device and keep visitors on it. Setting it up takes about a minute.",
+      "start": "Set up this tablet",
+      "startTv": "Set up this TV",
+      "cloudConnect": "Connect to FreeKiosk Cloud",
+      "advanced": "I know FreeKiosk: open all the settings",
+      "cloudPin": "No PIN to choose now: until you set your own, the settings PIN is 1234."
+    },
+    "scan": {
+      "title": "Scan a QR code",
+      "text": "Two kinds of code work here.",
+      "setupTitle": "A setup code from freekiosk.app",
+      "setupText": "Made on freekiosk.app/setup-qr/: the page to show, the PIN and a few settings, in one scan.",
+      "cloudTitle": "A FreeKiosk Cloud code",
+      "cloudText": "Shown in your FreeKiosk Cloud dashboard when you add a device: this device joins your fleet.",
+      "open": "Open the camera",
+      "hint": "Point the camera at a setup code or a FreeKiosk Cloud code",
+      "unknown": "This is neither a FreeKiosk setup code nor a FreeKiosk Cloud code."
+    },
+    "url": {
+      "title": "Which page should it show?",
+      "text": "Type the address of the page. It opens full screen.",
+      "label": "Page address",
+      "hint": "For example your dashboard or a web app. A local server works too: http://192.168.1.20:8123",
+      "errorEmpty": "Enter the address of the page.",
+      "errorInvalid": "This does not look like a web address. Try something like https://example.com",
+      "errorBlocked": "This kind of address is not allowed."
+    },
+    "page": {
+      "title": "Does your page use the camera, microphone or location?",
+      "text": "Once the kiosk is running, Android can no longer ask for them. Tick what your page needs and allow it now.",
+      "camera": "Camera",
+      "cameraText": "Video calls, badge or barcode scanning, photos",
+      "microphone": "Microphone",
+      "microphoneText": "Calls, voice input",
+      "location": "Location",
+      "locationText": "Maps, finding the nearest place",
+      "hint": "Not sure? Skip this step: you can allow them later in the Android settings, Apps > FreeKiosk > Permissions.",
+      "allow": "Allow and continue"
+    },
+    "pin": {
+      "titleChoose": "Choose your PIN",
+      "textChoose": "{{min}} to {{max}} digits. It opens the settings again: keep it somewhere safe.",
+      "titleConfirm": "Confirm your PIN",
+      "textConfirm": "Type the same PIN once more.",
+      "label": "PIN",
+      "confirm": "Confirm",
+      "errorLength": "The PIN must have {{min}} to {{max}} digits.",
+      "errorMismatch": "The two PINs differ. Choose your PIN again.",
+      "errorSave": "The PIN could not be saved on this device. Try again."
+    },
+    "alive": {
+      "title": "Keep it running",
+      "text": "Two things help the kiosk stay on after a restart or a long idle time.",
+      "autoLaunchTitle": "Start FreeKiosk when the device restarts",
+      "autoLaunchText": "Recommended: after a power cut the page comes back by itself.",
+      "batteryTitle": "Do not let Android pause the app",
+      "batteryText": "Allow FreeKiosk to ignore battery optimisation, so the page keeps running.",
+      "batteryAllow": "Allow"
+    },
+    "lock": {
+      "title": "Lock the device",
+      "text": "A kiosk is only useful if visitors cannot leave the page.",
+      "lockTitle": "Lock this device (recommended)",
+      "lockText": "Android asks you to confirm once: tap Got it. To leave the page you will use the secret gesture and your PIN.",
+      "lockTextOwner": "Full lockdown is available on this device: visitors cannot leave the page.",
+      "laterTitle": "Not now",
+      "laterText": "You can lock it later in the settings, Security tab.",
+      "fullTitle": "Want a complete lockdown?",
+      "fullText": "Device Owner mode also blocks the navigation bar and the power menu. It needs a computer, once.",
+      "fullLink": "Read the guide",
+      "tvTitle": "Locking a TV",
+      "tvText": "A TV cannot be locked the way a tablet is. To keep visitors on the page, FreeKiosk needs Device Owner mode, set once from a computer. The kiosk works without it, and you can add it later."
+    },
+    "ready": {
+      "title": "Your kiosk is ready",
+      "text": "Visitors only see the page. Here is how you get back to the settings.",
+      "settingsTitle": "Open the settings",
+      "tapStep": "Tap {{count}} times quickly at the same spot, within {{seconds}} seconds.",
+      "pinStep": "Then enter your PIN.",
+      "practiceHint": "Try it here: tap {{count}} times",
+      "practiceDone": "That is the gesture",
+      "volume": "You can also press Volume Up 5 times.",
+      "tvBack": "Press Back 5 times in a row, then enter your PIN.",
+      "pinningNote": "Android will ask you to confirm the lock: tap Got it.",
+      "start": "Start the kiosk",
+      "openSettings": "Open the settings first",
+      "bootTitle": "Starting at boot needs one more permission",
+      "bootText": "Without “Display over other apps”, Android stops FreeKiosk from starting after a restart. Allow it, then come back here.",
+      "bootAllow": "Allow",
+      "cloudTitle": "Several devices? Manage them all from FreeKiosk Cloud"
+    },
+    "qr": {
+      "title": "Setup QR code",
+      "apply": "Use this setup",
+      "on": "on",
+      "off": "off",
+      "secretsWarning": "This code contains a PIN or an API key. Anyone who photographs it knows them: keep it out of sight.",
+      "pinMissing": "This code has no PIN: you will choose one on this device.",
+      "errorApiKeySave": "The API key could not be saved. Please try again.",
+      "error": {
+        "notQr": "This is not a FreeKiosk setup QR code.",
+        "version": "This QR code was made for a newer version of FreeKiosk. Update the app, then scan it again.",
+        "expired": "This QR code has expired. Make a new one on freekiosk.app/setup-qr/.",
+        "invalidUrl": "The page address in this QR code is not valid.",
+        "invalidField": "This QR code holds a value FreeKiosk cannot use ({{field}})."
+      },
+      "summary": {
+        "page": "Page: {{url}}",
+        "kiosk": "Lock the device: {{value}}",
+        "autoLaunch": "Start at boot: {{value}}",
+        "orientation": "Orientation: {{value}}",
+        "brightness": "Brightness: {{value}} %",
+        "statusBar": "Status bar: {{value}}",
+        "pin": "PIN: included in the code",
+        "apiKey": "REST API key: included in the code (the REST API will be turned on)",
+        "expires": "Valid until {{date}}",
+        "unused": "Not used by this app: {{list}}"
+      }
     }
   }
 }

@@ -13,11 +13,14 @@
 ## Table of Contents
 
 - [Overview](#overview)
-- [Configuration](#configuration)
-- [Getting Started](#getting-started)
-- [Features](#features)
-- [Troubleshooting](#troubleshooting)
-- [Related Resources](#related-resources)
+- [Enabling the API](#enabling-the-api)
+- [Endpoints Reference](#endpoints-reference)
+- [Authentication](#authentication)
+- [Home Assistant Integration](#home-assistant-integration)
+- [Testing with cURL](#testing-with-curl)
+- [Error Responses](#error-responses)
+- [See Also](#see-also)
+- [Changelog](#changelog)
 
 
 
@@ -34,6 +37,7 @@ FreeKiosk includes a built-in REST API server for integration with **Home Assist
 | **Protocol** | HTTP (HTTPS planned) |
 | **Authentication** | Optional API Key (`X-Api-Key` header, or HTTP Basic password) |
 | **Format** | JSON responses |
+| **OpenAPI** | [openapi.json](openapi.json): every endpoint, its parameters and its answers, for Swagger UI, Postman or a client generator. A test checks it against the server's routes |
 
 
 
@@ -91,6 +95,7 @@ Returns complete device status in one call.
     "battery": { "level": 85, "charging": true, "temperature": 25.5 },
     "screen": { "on": true, "brightness": 75, "screensaverActive": false },
     "webview": { "currentUrl": "http://...", "canGoBack": false, "loading": false },
+    "displayMode": "webview",
     "device": { "ip": "192.168.1.50", "hostname": "freekiosk", "version": "2.1.0", "isDeviceOwner": true, "kioskMode": true, "manufacturer": "samsung", "model": "SM-T510", "androidVersion": "11", "apiLevel": 30, "processor": "qcom", "deviceName": "gta3xl", "product": "gta3xlwifixx", "uptime": 86400, "androidId": "a1b2c3d4e5f60718" },
     "wifi": { "connected": true, "ssid": "Home", "rssi": -45, "ip": "192.168.1.50" },
     "sensors": { "light": 150.5, "proximity": 5, "accelerometer": {...} },

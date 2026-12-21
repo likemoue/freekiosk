@@ -11,6 +11,7 @@ import ptBR from './locales/pt-BR.json';
 import pl from './locales/pl.json';
 import zhHans from './locales/zh-Hans.json';
 import vi from './locales/vi.json';
+import ja from './locales/ja.json';
 
 // Each language is named in itself: someone who cannot read the current one must still find theirs.
 export const LANGUAGE_OPTIONS = [
@@ -24,6 +25,7 @@ export const LANGUAGE_OPTIONS = [
   { value: 'pt-BR', label: 'Português (Brasil)' },
   { value: 'pl', label: 'Polski' },
   { value: 'zh-Hans', label: '简体中文' },
+  { value: 'ja', label: '日本語' },
 ] as const;
 export type SupportedLanguage = (typeof LANGUAGE_OPTIONS)[number]['value'];
 export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = LANGUAGE_OPTIONS.map((o) => o.value);
@@ -56,6 +58,7 @@ i18next.use(initReactI18next).init({
     pl: { translation: pl },
     'zh-Hans': { translation: zhHans },
     vi: { translation: vi },
+    ja: { translation: ja },
   },
   lng: DEFAULT_LANGUAGE,
   fallbackLng: 'en',
