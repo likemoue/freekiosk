@@ -30,6 +30,7 @@ import i18n, { setAppLanguage, resolveSupportedLanguage, SupportedLanguage } fro
 import { useTranslation } from 'react-i18next';
 import { saveSecurePin, hasSecurePin, clearSecurePin, saveSecureBasicAuthPassword, getSecureBasicAuthPassword } from '../../utils/secureStorage';
 import CertificateModuleTyped, { CertificateInfo } from '../../utils/CertificateModule';
+import { parseMediaImageDuration } from '../../utils/mediaImageDuration';
 import AppLauncherModule, { AppInfo } from '../../utils/AppLauncherModule';
 import OverlayPermissionModule from '../../utils/OverlayPermissionModule';
 import LauncherModule from '../../utils/LauncherModule';
@@ -51,16 +52,20 @@ import {
   AdvancedTab,
   DashboardTab,
 } from './tabs';
-import { RecurringEventEditor, OneTimeEventEditor, CloudPromoBanner } from '../../components/settings';
+import { RecurringEventEditor, OneTimeEventEditor, CloudPromoBanner, SupportBanner } from '../../components/settings';
+import { registerSettingsOpen } from '../../utils/reviewPrompt';
+import { requestInAppReview, contactSupport, SUPPORT_ADDRESS } from '../../utils/InAppReview';
 import ScreenScheduleRuleEditor from '../../components/settings/ScreenScheduleRuleEditor';
 import { ScheduledEvent } from '../../types/planner';
-import { ScreenScheduleRule } from '../../types/screenScheduler';
+import { ScreenScheduleRule, DEFAULT_WAKE_DURATION_MINUTES, parseWakeDurationMinutes } from '../../types/screenScheduler';
+import { useScheduleInteractionWhileMounted } from '../../utils/scheduleInteraction';
 import { ManagedApp } from '../../types/managedApps';
 import { DEFAULT_MULTI_APP_APPEARANCE, MultiAppAppearance, isHexColor } from '../../types/multiAppAppearance';
 import { MediaItem, MediaFitMode, generateMediaItemId, detectMediaType } from '../../types/mediaPlayer';
 import FilePickerModule from '../../utils/FilePickerModule';
 import { normalizeLocalFileInput, isLocalDocumentUrl, needsAllFilesAccess } from '../../utils/localFileUrl';
 import { hasUsableHost } from '../../utils/urlInput';
+import { askPermissions } from '../../utils/runtimePermissions';
 
 const { KioskModule, RotationControlModule, AudioControlModule } = NativeModules;
 
@@ -68,7 +73,7 @@ type SettingsScreenNavigationProp = NativeStackNavigationProp<RootStackParamList
 
 interface SettingsScreenProps {
   navigation: SettingsScreenNavigationProp;
-  route?: { params?: { initialTab?: string } };
+  route?: { params?: { initialTab?: string; cloudToken?: string; cloudUrl?: string } };
 }
 
 // Import Icon types
@@ -84,6 +89,8 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
 ];
 
 const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route }) => {
+  // Keeps a scheduled-sleep screen on for the person at it (Wake on Touch)
+  useScheduleInteractionWhileMounted();
   const { t } = useTranslation();
   // Active tab: the welcome screen can open Settings straight on a given tab
   const [activeTab, setActiveTab] = useState(() => {
@@ -145,6 +152,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [hasOverlayPermission, setHasOverlayPermission] = useState<boolean>(false);
   const [hasUsageStatsPermission, setHasUsageStatsPermission] = useState<boolean>(false);
   const [isDeviceOwner, setIsDeviceOwner] = useState<boolean>(false);
+  // Full lock task allowed: Device Owner, or allowlisted by another Device Owner such as an MDM (#468).
+  const [lockTaskPermitted, setLockTaskPermitted] = useState<boolean>(false);
   const [managedApps, setManagedApps] = useState<ManagedApp[]>([]);
   const [externalAppMode, setExternalAppMode] = useState<'single' | 'multi'>('single');
   const [multiAppAppearance, setMultiAppAppearance] = useState<MultiAppAppearance>({ ...DEFAULT_MULTI_APP_APPEARANCE });
@@ -167,6 +176,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [allowRemoteScreenshot, setAllowRemoteScreenshot] = useState<boolean>(false);
   const [allowHardwareScreenshot, setAllowHardwareScreenshot] = useState<boolean>(false);
   const [allowUsbDebugDialog, setAllowUsbDebugDialog] = useState<boolean>(false);
+  const [allowNfcTags, setAllowNfcTags] = useState<boolean>(false);
+  const [webNfcEnabled, setWebNfcEnabled] = useState(false);
   const [allowNotifications, setAllowNotifications] = useState<boolean>(false);
   const [allowSystemInfo, setAllowSystemInfo] = useState<boolean>(false);
   const [returnMode, setReturnMode] = useState<string>('tap_anywhere');
@@ -174,6 +185,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [returnTapTimeout, setReturnTapTimeout] = useState<string>('1500');
   const [returnButtonPosition, setReturnButtonPosition] = useState<string>('bottom-right');
   const [volumeUp5TapEnabled, setVolumeUp5TapEnabled] = useState<boolean>(true);
+  const [volumeControlMode, setVolumeControlMode] = useState<string>('normal');
+  const [volumeMinimumPercent, setVolumeMinimumPercent] = useState<string>('20');
   
   // URL Rotation states
   const [urlRotationEnabled, setUrlRotationEnabled] = useState<boolean>(false);
@@ -193,6 +206,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [webViewBackButtonEnabled, setWebViewBackButtonEnabled] = useState<boolean>(false);
   const [webViewBackButtonXPercent, setWebViewBackButtonXPercent] = useState<string>('2');
   const [webViewBackButtonYPercent, setWebViewBackButtonYPercent] = useState<string>('10');
+  const [webViewBackKeyEnabled, setWebViewBackKeyEnabled] = useState<boolean>(false);
   const [restartButtonEnabled, setRestartButtonEnabled] = useState<boolean>(false);
   const [restartButtonLongPressSeconds, setRestartButtonLongPressSeconds] = useState<number>(5);
 
@@ -211,6 +225,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [screenSchedulerEnabled, setScreenSchedulerEnabled] = useState<boolean>(false);
   const [screenSchedulerRules, setScreenSchedulerRules] = useState<ScreenScheduleRule[]>([]);
   const [screenSchedulerWakeOnTouch, setScreenSchedulerWakeOnTouch] = useState<boolean>(true);
+  const [screenSchedulerWakeDuration, setScreenSchedulerWakeDuration] = useState<string>(String(DEFAULT_WAKE_DURATION_MINUTES));
   const [keepScreenOn, setKeepScreenOn] = useState<boolean>(true);
   const [autoWakeOnScreenOff, setAutoWakeOnScreenOff] = useState<boolean>(false);
   const [showScheduleRuleEditor, setShowScheduleRuleEditor] = useState<boolean>(false);
@@ -259,6 +274,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
   const [zoomMode, setZoomMode] = useState<string>('standard');
   const [disableUserZoom, setDisableUserZoom] = useState<boolean>(false);
   const [disableOverscroll, setDisableOverscroll] = useState<boolean>(false);
+  const [darkWebViewBackground, setDarkWebViewBackground] = useState<boolean>(false);
   const [pullToRefresh, setPullToRefresh] = useState<boolean>(false);
   const [sessionResetButtonEnabled, setSessionResetButtonEnabled] = useState<boolean>(false);
 
@@ -359,6 +375,24 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
       fetchCamera2Fallback();
     }
   }, [fetchCamera2Fallback]);
+
+  // Play Store build: the support banner, then much later Google's rating dialog (reviewPrompt.ts).
+  // Both are no-ops on the other builds.
+  const [showSupportBanner, setShowSupportBanner] = useState<boolean>(false);
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    registerSettingsOpen().then((action) => {
+      if (cancelled) return;
+      if (action === 'contact') setShowSupportBanner(true);
+      // A moment after the screen is up, so the dialog does not land on a half-drawn settings page.
+      if (action === 'review') timer = setTimeout(() => { requestInAppReview(); }, 1500);
+    });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     // The tabs show defaults until this ends, field by field: Web page turning into Apps, then into
@@ -517,6 +551,11 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     } catch (error) {
       setIsDeviceOwner(false);
     }
+    try {
+      setLockTaskPermitted(Boolean(await KioskModule.isLockTaskPermitted?.()));
+    } catch {
+      setLockTaskPermitted(false);
+    }
   };
 
   const checkOverlayPermission = async () => {
@@ -660,6 +699,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     const savedAllowRemoteScreenshot = await StorageService.getAllowRemoteScreenshot();
     const savedAllowHardwareScreenshot = await StorageService.getAllowHardwareScreenshot();
     const savedAllowUsbDebugDialog = await StorageService.getAllowUsbDebugDialog();
+    const savedAllowNfcTags = await StorageService.getAllowNfcTags();
+    const savedWebNfcEnabled = await StorageService.getWebNfcEnabled();
     const savedAllowNotifications = await StorageService.getAllowNotifications();
     const savedAllowSystemInfo = await StorageService.getAllowSystemInfo();
     const savedReturnMode = await StorageService.getReturnMode();
@@ -667,6 +708,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     const savedReturnTapTimeout = await StorageService.getReturnTapTimeout();
     const savedReturnButtonPosition = await StorageService.getReturnButtonPosition();
     const savedVolumeUp5TapEnabled = await StorageService.getVolumeUp5TapEnabled();
+    const savedVolumeControlMode = await StorageService.getVolumeControlMode();
+    const savedVolumeMinimumPercent = await StorageService.getVolumeMinimumPercent();
     
     // URL Rotation settings
     const savedUrlRotationEnabled = await StorageService.getUrlRotationEnabled();
@@ -681,6 +724,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     const savedWebViewBackButtonEnabled = await StorageService.getWebViewBackButtonEnabled();
     const savedWebViewBackButtonXPercent = await StorageService.getWebViewBackButtonXPercent();
     const savedWebViewBackButtonYPercent = await StorageService.getWebViewBackButtonYPercent();
+    const savedWebViewBackKeyEnabled = await StorageService.getWebViewBackKeyEnabled();
 
     // Restart Button settings
     const savedRestartButtonEnabled = await StorageService.getRestartButtonEnabled();
@@ -699,6 +743,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     const savedScreenSchedulerEnabled = await StorageService.getScreenSchedulerEnabled();
     const savedScreenSchedulerRules = await StorageService.getScreenSchedulerRules();
     const savedScreenSchedulerWakeOnTouch = await StorageService.getScreenSchedulerWakeOnTouch();
+    const savedScreenSchedulerWakeDuration = await StorageService.getScreenSchedulerWakeDuration();
     const savedKeepScreenOn = await StorageService.getKeepScreenOn();
 
     setDisplayMode(savedDisplayMode);
@@ -740,6 +785,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     setAllowRemoteScreenshot(savedAllowRemoteScreenshot);
     setAllowHardwareScreenshot(savedAllowHardwareScreenshot);
     setAllowUsbDebugDialog(savedAllowUsbDebugDialog);
+    setAllowNfcTags(savedAllowNfcTags);
+    setWebNfcEnabled(savedWebNfcEnabled);
     setAllowNotifications(savedAllowNotifications);
     setAllowSystemInfo(savedAllowSystemInfo);
     setReturnMode(savedReturnMode);
@@ -747,6 +794,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     setReturnTapTimeout(String(savedReturnTapTimeout));
     setReturnButtonPosition(savedReturnButtonPosition);
     setVolumeUp5TapEnabled(savedVolumeUp5TapEnabled);
+    setVolumeControlMode(savedVolumeControlMode);
+    setVolumeMinimumPercent(String(savedVolumeMinimumPercent));
     setUrlRotationEnabled(savedUrlRotationEnabled);
     setUrlRotationList(savedUrlRotationList);
     setUrlRotationInterval(String(savedUrlRotationInterval));
@@ -757,6 +806,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     setWebViewBackButtonEnabled(savedWebViewBackButtonEnabled);
     setWebViewBackButtonXPercent(String(savedWebViewBackButtonXPercent));
     setWebViewBackButtonYPercent(String(savedWebViewBackButtonYPercent));
+    setWebViewBackKeyEnabled(savedWebViewBackKeyEnabled);
     setRestartButtonEnabled(savedRestartButtonEnabled);
     setRestartButtonLongPressSeconds(savedRestartButtonLongPressSeconds);
     setAutoBrightnessEnabled(savedAutoBrightnessEnabled);
@@ -767,6 +817,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     setScreenSchedulerEnabled(savedScreenSchedulerEnabled);
     setScreenSchedulerRules(savedScreenSchedulerRules);
     setScreenSchedulerWakeOnTouch(savedScreenSchedulerWakeOnTouch);
+    setScreenSchedulerWakeDuration(String(savedScreenSchedulerWakeDuration));
     setKeepScreenOn(savedKeepScreenOn);
 
     const savedAutoWakeOnScreenOff = await StorageService.getAutoWakeOnScreenOff();
@@ -848,6 +899,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     const savedDisableUserZoom = await StorageService.getDisableUserZoom();
     setDisableUserZoom(savedDisableUserZoom);
     setDisableOverscroll(await StorageService.getDisableOverscroll());
+    setDarkWebViewBackground(await StorageService.getDarkWebViewBackground());
     setPullToRefresh(await StorageService.getPullToRefresh());
     setSessionResetButtonEnabled(await StorageService.getSessionResetButtonEnabled());
 
@@ -1127,6 +1179,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
 
   const handleStatusBarEnabledChange = async (value: boolean) => {
     setStatusBarEnabled(value);
+    if (value && showBluetooth) askPermissions('bluetooth');
     if (displayMode === 'external_app') {
       try {
         const { OverlayServiceModule } = NativeModules;
@@ -1164,6 +1217,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     ) {
       setLockscreenWifiEnabled(true);
       setLockscreenBluetoothEnabled(true);
+      askPermissions('wifiScan', 'bluetooth');
       setLockscreenEmergencyCallEnabled(true);
       setLockscreenAudioEnabled(true);
       setLockscreenFlashlightEnabled(true);
@@ -1682,6 +1736,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     await StorageService.saveScreenSchedulerEnabled(screenSchedulerEnabled);
     await StorageService.saveScreenSchedulerRules(screenSchedulerRules);
     await StorageService.saveScreenSchedulerWakeOnTouch(screenSchedulerWakeOnTouch);
+    await StorageService.saveScreenSchedulerWakeDuration(parseWakeDurationMinutes(screenSchedulerWakeDuration));
 
     // Screensaver settings apply to all display modes (external_app now supports screensaver)
     await StorageService.saveScreensaverEnabled(screensaverEnabled);
@@ -1765,6 +1820,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     await StorageService.saveWebViewZoomMode(zoomMode);
     await StorageService.saveDisableUserZoom(disableUserZoom);
     await StorageService.saveDisableOverscroll(disableOverscroll);
+    await StorageService.saveDarkWebViewBackground(darkWebViewBackground);
     await StorageService.savePullToRefresh(pullToRefresh);
     await StorageService.saveSessionResetButtonEnabled(sessionResetButtonEnabled);
     await StorageService.saveCustomUserAgent(customUserAgent);
@@ -1786,6 +1842,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     await StorageService.saveAllowRemoteScreenshot(allowRemoteScreenshot);
     await StorageService.saveAllowHardwareScreenshot(allowHardwareScreenshot);
     await StorageService.saveAllowUsbDebugDialog(allowUsbDebugDialog);
+    await StorageService.saveAllowNfcTags(allowNfcTags);
+    await StorageService.saveWebNfcEnabled(webNfcEnabled);
     await StorageService.saveAllowNotifications(allowNotifications);
     await StorageService.saveAllowSystemInfo(allowSystemInfo);
     await StorageService.saveReturnMode(returnMode);
@@ -1795,6 +1853,12 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
     await StorageService.saveReturnTapTimeout(isNaN(tapTimeout) ? 1500 : Math.max(500, Math.min(5000, tapTimeout)));
     await StorageService.saveReturnButtonPosition(returnButtonPosition);
     await StorageService.saveVolumeUp5TapEnabled(volumeUp5TapEnabled);
+    await StorageService.saveVolumeControlMode(volumeControlMode);
+
+    const minimumPercent = parseInt(volumeMinimumPercent, 10);
+    await StorageService.saveVolumeMinimumPercent(
+      Number.isNaN(minimumPercent) ? 20 : Math.max(0, Math.min(100, minimumPercent))
+    );
     
     // Save Dashboard settings
     await StorageService.saveDashboardModeEnabled(dashboardModeEnabled);
@@ -1819,6 +1883,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
       const yPercent = parseFloat(webViewBackButtonYPercent);
       await StorageService.saveWebViewBackButtonXPercent(isNaN(xPercent) ? 2 : Math.max(0, Math.min(100, xPercent)));
       await StorageService.saveWebViewBackButtonYPercent(isNaN(yPercent) ? 10 : Math.max(0, Math.min(100, yPercent)));
+      await StorageService.saveWebViewBackKeyEnabled(webViewBackKeyEnabled);
 
       // Save Restart Button settings
       await StorageService.saveRestartButtonEnabled(restartButtonEnabled);
@@ -1870,8 +1935,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
       await StorageService.saveMediaPlayerAutoPlay(mediaPlayerAutoPlay);
       await StorageService.saveMediaPlayerLoop(mediaPlayerLoop);
       await StorageService.saveMediaPlayerShuffle(mediaPlayerShuffle);
-      const imgDur = parseInt(mediaPlayerImageDuration, 10);
-      await StorageService.saveMediaPlayerImageDuration(isNaN(imgDur) ? 10 : Math.max(1, Math.min(3600, imgDur)));
+      await StorageService.saveMediaPlayerImageDuration(parseMediaImageDuration(mediaPlayerImageDuration));
       await StorageService.saveMediaPlayerShowControls(mediaPlayerShowControls);
       await StorageService.saveMediaPlayerFitMode(mediaPlayerFitMode);
       await StorageService.saveMediaPlayerBgColor(mediaPlayerBgColor);
@@ -2033,6 +2097,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
               setScreenSchedulerEnabled(false);
               setScreenSchedulerRules([]);
               setScreenSchedulerWakeOnTouch(true);
+              setScreenSchedulerWakeDuration(String(DEFAULT_WAKE_DURATION_MINUTES));
               setKeepScreenOn(true);
               setAutoWakeOnScreenOff(false);
 
@@ -2278,6 +2343,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
               setWebViewBackButtonXPercent('2');
               setWebViewBackButtonYPercent('10');
             }}
+            webViewBackKeyEnabled={webViewBackKeyEnabled}
+            onWebViewBackKeyEnabledChange={setWebViewBackKeyEnabled}
             restartButtonEnabled={restartButtonEnabled}
             onRestartButtonEnabledChange={setRestartButtonEnabled}
             sessionResetButtonEnabled={sessionResetButtonEnabled}
@@ -2367,7 +2434,10 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             showWifi={showWifi}
             onShowWifiChange={setShowWifi}
             showBluetooth={showBluetooth}
-            onShowBluetoothChange={setShowBluetooth}
+            onShowBluetoothChange={(value: boolean) => {
+              setShowBluetooth(value);
+              if (value && statusBarEnabled) askPermissions('bluetooth');
+            }}
             showVolume={showVolume}
             onShowVolumeChange={setShowVolume}
             showTime={showTime}
@@ -2390,6 +2460,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             onDisableUserZoomChange={setDisableUserZoom}
             disableOverscroll={disableOverscroll}
             onDisableOverscrollChange={setDisableOverscroll}
+            darkWebViewBackground={darkWebViewBackground}
+            onDarkWebViewBackgroundChange={setDarkWebViewBackground}
             pullToRefresh={pullToRefresh}
             onPullToRefreshChange={setPullToRefresh}
             customUserAgent={customUserAgent}
@@ -2437,6 +2509,8 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             onScreenSchedulerRulesChange={setScreenSchedulerRules}
             screenSchedulerWakeOnTouch={screenSchedulerWakeOnTouch}
             onScreenSchedulerWakeOnTouchChange={setScreenSchedulerWakeOnTouch}
+            screenSchedulerWakeDuration={screenSchedulerWakeDuration}
+            onScreenSchedulerWakeDurationChange={setScreenSchedulerWakeDuration}
             keepScreenOn={keepScreenOn}
             onKeepScreenOnChange={(value) => {
               setKeepScreenOn(value);
@@ -2446,7 +2520,10 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
               }
             }}
             autoWakeOnScreenOff={autoWakeOnScreenOff}
-            onAutoWakeOnScreenOffChange={setAutoWakeOnScreenOff}
+            onAutoWakeOnScreenOffChange={(value: boolean) => {
+              setAutoWakeOnScreenOff(value);
+              if (value) askPermissions('notifications');
+            }}
             onAddScheduleRule={() => {
               setEditingScheduleRule(null);
               setShowScheduleRuleEditor(true);
@@ -2464,6 +2541,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             displayMode={displayMode}
             externalAppMode={externalAppMode}
             isDeviceOwner={isDeviceOwner}
+            lockTaskPermitted={lockTaskPermitted}
             navigation={navigation}
             kioskEnabled={kioskEnabled}
             onKioskEnabledChange={setKioskEnabled}
@@ -2477,6 +2555,10 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             onAllowHardwareScreenshotChange={setAllowHardwareScreenshot}
             allowUsbDebugDialog={allowUsbDebugDialog}
             onAllowUsbDebugDialogChange={setAllowUsbDebugDialog}
+            allowNfcTags={allowNfcTags}
+            onAllowNfcTagsChange={setAllowNfcTags}
+            webNfcEnabled={webNfcEnabled}
+            onWebNfcEnabledChange={setWebNfcEnabled}
             allowNotifications={allowNotifications}
             onAllowNotificationsChange={setAllowNotifications}
             allowSystemInfo={allowSystemInfo}
@@ -2493,6 +2575,10 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             onOverlayButtonVisibleChange={handleOverlayButtonVisibleChange}
             volumeUp5TapEnabled={volumeUp5TapEnabled}
             onVolumeUp5TapEnabledChange={setVolumeUp5TapEnabled}
+            volumeControlMode={volumeControlMode}
+            onVolumeControlModeChange={setVolumeControlMode}
+            volumeMinimumPercent={volumeMinimumPercent}
+            onVolumeMinimumPercentChange={setVolumeMinimumPercent}
             autoLaunchEnabled={autoLaunchEnabled}
             onAutoLaunchChange={toggleAutoLaunch}
             onOpenSystemSettings={openSystemSettingsSafely}
@@ -2517,13 +2603,22 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             lockscreenControlsEnabled={lockscreenControlsEnabled}
             onLockscreenControlsEnabledChange={handleLockscreenControlsEnabledChange}
             lockscreenWifiEnabled={lockscreenWifiEnabled}
-            onLockscreenWifiEnabledChange={setLockscreenWifiEnabled}
+            onLockscreenWifiEnabledChange={(value: boolean) => {
+              setLockscreenWifiEnabled(value);
+              if (value) askPermissions('wifiScan');
+            }}
             lockscreenBluetoothEnabled={lockscreenBluetoothEnabled}
-            onLockscreenBluetoothEnabledChange={setLockscreenBluetoothEnabled}
+            onLockscreenBluetoothEnabledChange={(value: boolean) => {
+              setLockscreenBluetoothEnabled(value);
+              if (value) askPermissions('bluetooth');
+            }}
             lockscreenEmergencyCallEnabled={lockscreenEmergencyCallEnabled}
             onLockscreenEmergencyCallEnabledChange={handleLockscreenEmergencyCallEnabledChange}
             lockscreenAudioEnabled={lockscreenAudioEnabled}
-            onLockscreenAudioEnabledChange={setLockscreenAudioEnabled}
+            onLockscreenAudioEnabledChange={(value: boolean) => {
+              setLockscreenAudioEnabled(value);
+              if (value) askPermissions('bluetooth');
+            }}
             lockscreenFlashlightEnabled={lockscreenFlashlightEnabled}
             onLockscreenFlashlightEnabledChange={setLockscreenFlashlightEnabled}
             lockscreenBrightnessEnabled={lockscreenBrightnessEnabled}
@@ -2562,6 +2657,7 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
             onRemoveDeviceOwner={handleRemoveDeviceOwner}
             kioskEnabled={kioskEnabled}
             onRestoreComplete={loadSettings}
+            cloudPrefill={route?.params?.cloudToken ? { token: route.params.cloudToken, url: route.params.cloudUrl } : undefined}
           />
         );
       
@@ -2647,8 +2743,23 @@ const SettingsScreenNew: React.FC<SettingsScreenProps> = ({ navigation, route })
         </View>
       </View>
 
-      {/* Cloud banner: hidden once the tablet is enrolled or the banner is closed */}
-      <CloudPromoBanner onConnect={() => setActiveTab('advanced')} refreshKey={activeTab} />
+      {/* Cloud banner: hidden once the tablet is enrolled or the banner is closed, and on the Advanced tab, where the Cloud section already is */}
+      {activeTab !== 'advanced' && <CloudPromoBanner onConnect={() => setActiveTab('advanced')} refreshKey={activeTab} />}
+
+      {/* Support banner: Play Store build only, shown once after a few openings */}
+      {showSupportBanner && (
+        <SupportBanner
+          onContact={async () => {
+            // Locked, the mail app is refused by Android: the address is copied and the banner stays up, so it can be read.
+            if ((await contactSupport()) === 'copied') {
+              Alert.alert(t('components.apiSettings.copied'), t('components.apiSettings.copiedMessage', { label: SUPPORT_ADDRESS }));
+            } else {
+              setShowSupportBanner(false);
+            }
+          }}
+          onDismiss={() => setShowSupportBanner(false)}
+        />
+      )}
 
       {/* Tab Content */}
       <ScrollView 

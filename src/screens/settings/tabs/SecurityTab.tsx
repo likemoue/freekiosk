@@ -22,6 +22,8 @@ import TvBootPermissionNotice from '../../../components/settings/TvBootPermissio
 interface SecurityTabProps {
   displayMode: 'webview' | 'external_app' | 'media_player';
   isDeviceOwner: boolean;
+  /** Full lock task allowed: Device Owner, or allowlisted by another Device Owner (an MDM). */
+  lockTaskPermitted?: boolean;
   navigation?: any; // Navigation prop for sub-screens
   
   // Lock mode
@@ -43,6 +45,10 @@ interface SecurityTabProps {
   onAllowHardwareScreenshotChange: (value: boolean) => void;
   allowUsbDebugDialog: boolean;
   onAllowUsbDebugDialogChange: (value: boolean) => void;
+  allowNfcTags: boolean;
+  onAllowNfcTagsChange: (value: boolean) => void;
+  webNfcEnabled: boolean;
+  onWebNfcEnabledChange: (value: boolean) => void;
   
   // Notifications (NFC support)
   allowNotifications: boolean;
@@ -66,6 +72,10 @@ interface SecurityTabProps {
   onOverlayButtonVisibleChange: (value: boolean) => void;
   volumeUp5TapEnabled: boolean;
   onVolumeUp5TapEnabledChange: (value: boolean) => void;
+  volumeControlMode: string;
+  onVolumeControlModeChange: (value: string) => void;
+  volumeMinimumPercent: string;
+  onVolumeMinimumPercentChange: (value: string) => void;
   
   // Auto launch
   autoLaunchEnabled: boolean;
@@ -123,6 +133,7 @@ interface SecurityTabProps {
 const SecurityTab: React.FC<SecurityTabProps> = ({
   displayMode,
   isDeviceOwner,
+  lockTaskPermitted = false,
   navigation,
   kioskEnabled,
   onKioskEnabledChange,
@@ -136,6 +147,10 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
   onAllowHardwareScreenshotChange,
   allowUsbDebugDialog,
   onAllowUsbDebugDialogChange,
+  allowNfcTags,
+  onAllowNfcTagsChange,
+  webNfcEnabled,
+  onWebNfcEnabledChange,
   allowNotifications,
   onAllowNotificationsChange,
   allowSystemInfo,
@@ -153,6 +168,10 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
   onOverlayButtonVisibleChange,
   volumeUp5TapEnabled,
   onVolumeUp5TapEnabledChange,
+  volumeControlMode,
+  onVolumeControlModeChange,
+  volumeMinimumPercent,
+  onVolumeMinimumPercentChange,
   autoLaunchEnabled,
   onAutoLaunchChange,
   onOpenSystemSettings,
@@ -229,10 +248,18 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
           </SettingsInfoBox>
         )}
 
-        {kioskEnabled && (displayMode === 'webview' || displayMode === 'media_player') && !isDeviceOwner && (
+        {kioskEnabled && (displayMode === 'webview' || displayMode === 'media_player') && !isDeviceOwner && !lockTaskPermitted && (
           <SettingsInfoBox variant="warning">
             <Text style={styles.infoText}>
               {t('security.lockMode.noDeviceOwnerWarning')}
+            </Text>
+          </SettingsInfoBox>
+        )}
+
+        {kioskEnabled && (displayMode === 'webview' || displayMode === 'media_player') && !isDeviceOwner && lockTaskPermitted && (
+          <SettingsInfoBox variant="info">
+            <Text style={styles.infoText}>
+              {t('security.lockMode.managedLockInfo')}
             </Text>
           </SettingsInfoBox>
         )}
@@ -294,6 +321,21 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
                 </Text>
               </SettingsInfoBox>
             )}
+            <View style={styles.divider} />
+            <SettingsSwitch
+              label={t('security.lockMode.allowNfcTags')}
+              icon="nfc"
+              hint={t('security.lockMode.allowNfcTagsHint')}
+              value={allowNfcTags}
+              onValueChange={onAllowNfcTagsChange}
+            />
+            {allowNfcTags && (
+              <SettingsInfoBox variant="warning">
+                <Text style={styles.infoText}>
+                  {t('security.lockMode.allowNfcTagsWarning')}
+                </Text>
+              </SettingsInfoBox>
+            )}
           </>
         )}
 
@@ -341,6 +383,17 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
         )}
       </SettingsSection>
       
+      {displayMode === 'webview' && (
+        <SettingsSection title="Web NFC" icon="nfc">
+          <SettingsSwitch
+            label={t('security.webNfc')}
+            hint={t('security.webNfcHint')}
+            value={webNfcEnabled}
+            onValueChange={onWebNfcEnabledChange}
+          />
+        </SettingsSection>
+      )}
+
       {/* Auto Launch */}
       <SettingsSection title={t('security.autoLaunch.title')} icon="rocket-launch">
         <SettingsSwitch
@@ -513,6 +566,36 @@ const SecurityTab: React.FC<SecurityTabProps> = ({
             value={volumeUp5TapEnabled}
             onValueChange={onVolumeUp5TapEnabledChange}
           />
+
+          <View style={styles.divider} />
+
+          <SettingsRadioGroup
+            label={t('security.volumeControl.volumeControl')}
+            hint={t('security.volumeControl.volumeControlHint')}
+            icon="volume-high"
+            options={[
+              { value: 'normal', label: t('security.volumeControl.volumeNormal') },
+              { value: 'locked', label: t('security.volumeControl.volumeLocked') },
+              { value: 'minimum', label: t('security.volumeControl.volumeMinimum') },
+            ]}
+            value={volumeControlMode}
+            onValueChange={onVolumeControlModeChange}
+          />
+
+          {volumeControlMode === 'minimum' && (
+            <SettingsInput
+              label={t('security.volumeControl.minimumVolume')}
+              hint={t('security.volumeControl.minimumVolumeHint')}
+              value={volumeMinimumPercent}
+              onChangeText={(text) => {
+                const filtered = text.replace(/[^0-9]/g, '');
+                onVolumeMinimumPercentChange(filtered);
+              }}
+              keyboardType="numeric"
+              placeholder="20"
+              maxLength={3}
+            />
+          )}
         </>
 
         <SettingsInfoBox variant="info">

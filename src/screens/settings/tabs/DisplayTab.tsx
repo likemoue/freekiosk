@@ -17,7 +17,7 @@ import {
 import ScreenScheduleRuleCard from '../../../components/settings/ScreenScheduleRuleCard';
 import ProximityDetectionModule from '../../../utils/ProximityDetectionModule';
 import { Colors, Spacing, Typography } from '../../../theme';
-import { ScreenScheduleRule } from '../../../types/screenScheduler';
+import { ScreenScheduleRule, DEFAULT_WAKE_DURATION_MINUTES } from '../../../types/screenScheduler';
 import type { MediaItem } from '../../../types/mediaPlayer';
 import { getMediaDisplayName } from '../../../types/mediaPlayer';
 import { MAX_SCREENSAVER_FADE_SECONDS } from '../../../utils/storage';
@@ -83,6 +83,8 @@ interface DisplayTabProps {
   onDisableUserZoomChange: (value: boolean) => void;
   disableOverscroll: boolean;
   onDisableOverscrollChange: (value: boolean) => void;
+  darkWebViewBackground: boolean;
+  onDarkWebViewBackgroundChange: (value: boolean) => void;
   pullToRefresh: boolean;
   onPullToRefreshChange: (value: boolean) => void;
   
@@ -142,6 +144,8 @@ interface DisplayTabProps {
   onScreenSchedulerRulesChange: (rules: ScreenScheduleRule[]) => void;
   screenSchedulerWakeOnTouch: boolean;
   onScreenSchedulerWakeOnTouchChange: (value: boolean) => void;
+  screenSchedulerWakeDuration: string;
+  onScreenSchedulerWakeDurationChange: (value: string) => void;
   onAddScheduleRule: () => void;
   onEditScheduleRule: (rule: ScreenScheduleRule) => void;
   
@@ -200,6 +204,8 @@ const DisplayTab: React.FC<DisplayTabProps> = ({
   onDisableUserZoomChange,
   disableOverscroll,
   onDisableOverscrollChange,
+  darkWebViewBackground,
+  onDarkWebViewBackgroundChange,
   pullToRefresh,
   onPullToRefreshChange,
   customUserAgent,
@@ -247,6 +253,8 @@ const DisplayTab: React.FC<DisplayTabProps> = ({
   onScreenSchedulerRulesChange,
   screenSchedulerWakeOnTouch,
   onScreenSchedulerWakeOnTouchChange,
+  screenSchedulerWakeDuration,
+  onScreenSchedulerWakeDurationChange,
   keepScreenOn,
   onKeepScreenOnChange,
   autoWakeOnScreenOff,
@@ -838,6 +846,21 @@ const DisplayTab: React.FC<DisplayTabProps> = ({
                 value={screenSchedulerWakeOnTouch}
                 onValueChange={onScreenSchedulerWakeOnTouchChange}
               />
+              {screenSchedulerWakeOnTouch && (
+                <SettingsInput
+                  label={t('display.screenSchedule.wakeDuration')}
+                  value={screenSchedulerWakeDuration}
+                  onChangeText={(text) => {
+                    if (/^\d*$/.test(text)) {
+                      onScreenSchedulerWakeDurationChange(text);
+                    }
+                  }}
+                  keyboardType="numeric"
+                  maxLength={3}
+                  placeholder={String(DEFAULT_WAKE_DURATION_MINUTES)}
+                  hint={t('display.screenSchedule.wakeDurationHint')}
+                />
+              )}
               {!screenSchedulerWakeOnTouch && (
                 <SettingsInfoBox variant="warning">
                   <Text style={styles.infoText}>
@@ -1054,6 +1077,18 @@ const DisplayTab: React.FC<DisplayTabProps> = ({
             hint={t('display.overscroll.pullToRefreshHint')}
             value={pullToRefresh}
             onValueChange={onPullToRefreshChange}
+          />
+        </SettingsSection>
+      )}
+
+      {/* Page background - Only in WebView mode (#472) */}
+      {displayMode === 'webview' && (
+        <SettingsSection title={t('display.webViewBackground.title')} icon="palette">
+          <SettingsSwitch
+            label={t('display.webViewBackground.dark')}
+            hint={t('display.webViewBackground.darkHint')}
+            value={darkWebViewBackground}
+            onValueChange={onDarkWebViewBackgroundChange}
           />
         </SettingsSection>
       )}

@@ -1,6 +1,7 @@
 package com.freekiosk.api
 
 import android.app.ActivityManager
+import com.freekiosk.VolumePolicy
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -59,7 +60,7 @@ class HttpServerModule(private val reactContext: ReactApplicationContext) :
 
     companion object {
         private const val TAG = "HttpServerModule"
-        private const val NAME = "HttpServerModule"
+        internal const val NAME = "HttpServerModule"
 
         /**
          * Time given to MotionDetector to release the camera before a stream opens it.
@@ -77,7 +78,7 @@ class HttpServerModule(private val reactContext: ReactApplicationContext) :
          * setMode): they do native work *and* notify JS, so running only their native half
          * would leave the app in a partial state. They stay on the JS path.
          */
-        private val NATIVELY_COMPLETE = setOf(
+        internal val NATIVELY_COMPLETE = setOf(
             "audioPlay", "playSound", "audioStop", "audioBeep",
             "screenOn", "screenOff",
             "reboot", "tts", "lockDevice", "restartUi",
@@ -461,6 +462,11 @@ class HttpServerModule(private val reactContext: ReactApplicationContext) :
             put("loading", jsLoading)
         }
         status.put("webview", webviewStatus)
+
+        // Display mode (webview / external_app / media_player), read from storage:
+        // webview.currentUrl is the saved URL in every mode, so it cannot tell them apart.
+        status.put("displayMode", com.freekiosk.VolumePolicy.readAsyncStorageValue(
+            reactContext, "@kiosk_display_mode", "webview"))
         
         // Device
         val deviceStatus = JSONObject().apply {
@@ -661,6 +667,10 @@ class HttpServerModule(private val reactContext: ReactApplicationContext) :
     }
 
     // ==================== Command Handler ====================
+
+    /** Runs a natively-complete command for another native caller (MQTT), without the JS thread. */
+    internal fun executeNative(command: String, params: JSONObject?): JSONObject =
+        handleCommand(command, params, dispatchToJs = false)
 
     /**
      * @param dispatchToJs when false, the caller has no usable JS thread: only the
@@ -1279,16 +1289,53 @@ class HttpServerModule(private val reactContext: ReactApplicationContext) :
     fun removeListeners(count: Int) {
         // Required for RN event emitter
     }
-
     @ReactMethod
     fun setVolume(value: Int, promise: Promise) {
         try {
-            val audioManager = reactContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            val targetVolume = (value * maxVolume / 100).coerceIn(0, maxVolume)
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
+            val audioManager =
+                reactContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+            val maxVolume =
+                audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+
+            val mode =
+                VolumePolicy.readAsyncStorageValue(
+                    reactContext,
+                    "@kiosk_volume_control_mode",
+                    "normal"
+                )
+
+            // Locked mode: prevent remote volume changes.
+            if (mode == "locked") {
+                Log.d(TAG, "Remote volume change blocked: locked mode")
+                promise.resolve(false)
+                return
+            }
+
+            var targetVolume =
+                (value.coerceIn(0, 100) * maxVolume / 100).coerceIn(0, maxVolume)
+
+            // Minimum mode: enforce the configured minimum.
+            if (mode == "minimum") {
+                val minimumPercent = VolumePolicy.readAsyncStorageValue(
+                    reactContext,
+                    "@kiosk_volume_minimum_percent",
+                    "20"
+                ).toIntOrNull()?.coerceIn(0, 100) ?: 20
+                val minimumRaw = VolumePolicy.minimumRawVolume(maxVolume, minimumPercent)
+
+                targetVolume = maxOf(targetVolume, minimumRaw)
+            }
+
+            audioManager.setStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                targetVolume,
+                0
+            )
+
             Log.d(TAG, "Volume set to $value% (raw: $targetVolume/$maxVolume)")
             promise.resolve(true)
+
         } catch (e: Exception) {
             Log.e(TAG, "Failed to set volume", e)
             promise.reject("VOLUME_ERROR", e.message)

@@ -21,6 +21,7 @@ export type IconName =
   | 'dots-vertical'
   | 'menu'
   | 'translate'
+  | 'qrcode-scan'
   // Display & Screen
   | 'monitor'
   | 'cellphone'
@@ -64,7 +65,7 @@ export type IconName =
   | 'calendar-outline'
   | 'calendar-today'
   | 'calendar-month'
-  | 'calendar-repeat'
+  | 'calendar-sync'
   | 'timer'
   | 'timer-sand'
   | 'history'
@@ -213,7 +214,8 @@ export type IconName =
   | 'phone'
   | 'content-save'
   | 'cloud-check'
-  | 'cloud-cog'
+  | 'cloud-outline'
+  | 'cloud-sync'
   | 'lock-reset'
   | 'shield-alert'
   | 'shield-off'
@@ -299,7 +301,7 @@ export const IconMap = {
   exit: 'exit-to-app' as IconName,
   
   // Planner
-  recurring: 'calendar-repeat' as IconName,
+  recurring: 'calendar-sync' as IconName,
   oneTime: 'calendar-today' as IconName,
   empty: 'calendar' as IconName,
   

@@ -4,3 +4,9 @@
 45c6b8886daca87691bfd0c3926042edc60580c7:cloud/apps/api/test/usb-tool.test.ts:generic-api-key:106
 a6153652204cf7c809d3125f145337bed4eb50fd:cloud/apps/api/test/config-commands.test.ts:generic-api-key:136
 3735f700a335a59f0d3d822f77216e8f9e524102:cloud/apps/api/test/home-apps.test.ts:generic-api-key:351
+# Upstream's setup QR code tests (__tests__/setupQr.test.ts): made-up REST API keys ("abcd..."), checked 21/12/2026.
+d57905fcd77ecc8d29f594370f670148bb33fd76:__tests__/setupQr.test.ts:generic-api-key:25
+d57905fcd77ecc8d29f594370f670148bb33fd76:__tests__/setupQr.test.ts:generic-api-key:40
+d57905fcd77ecc8d29f594370f670148bb33fd76:__tests__/setupQr.test.ts:generic-api-key:110
+5b930725d9ae07212efdc6ae2d5ae18fcad51d32:__tests__/setupQr.test.ts:generic-api-key:113
+5b930725d9ae07212efdc6ae2d5ae18fcad51d32:__tests__/setupQr.test.ts:generic-api-key:124

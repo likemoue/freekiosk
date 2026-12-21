@@ -15,10 +15,16 @@ import {
 } from '../../../components/settings';
 import { ApiSettingsSection } from '../../../components/ApiSettingsSection';
 import { MqttSettingsSection } from '../../../components/MqttSettingsSection';
+import { TrustedCertificatesSection } from '../../../components/TrustedCertificatesSection';
 import { CertificateInfo } from '../../../utils/CertificateModule';
 import AccessibilityModule from '../../../utils/AccessibilityModule';
 import { CloudSyncService } from '../../../utils/CloudSyncService';
 import { CLOUD_ENABLED } from '../../../config/features';
+import { IS_PLAY_STORE_BUILD, openStoreListing, contactSupport, openWebPage, LinkResult, PLAY_STORE_WEB_URL, SUPPORT_ADDRESS } from '../../../utils/InAppReview';
+import { parseCloudEnrollmentQr } from '../../../utils/scannedCode';
+import type { CloudEnrollmentCode } from '../../../utils/scannedCode';
+import { CLOUD_SIGNUP_URL, cloudSignupLink } from '../../../utils/cloudLinks';
+
 import QrScannerModal from '../../../components/QrScannerModal';
 import PermissionWizard from '../../../components/PermissionWizard';
 import Icon from '../../../components/Icon';
@@ -64,6 +70,9 @@ interface AdvancedTabProps {
   
   // Backup/Restore
   onRestoreComplete?: () => void;
+
+  // A FreeKiosk Cloud code scanned at the first launch: enroll with it as soon as the tab opens
+  cloudPrefill?: CloudEnrollmentCode;
 }
 
 const AdvancedTab: React.FC<AdvancedTabProps> = ({
@@ -87,8 +96,17 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
   onRemoveDeviceOwner,
   kioskEnabled,
   onRestoreComplete,
+  cloudPrefill,
 }) => {
   const { t } = useTranslation();
+
+  // Play Store build: in Lock Mode Android refuses the mail app and the store, so the link is copied instead.
+  const notifyIfCopied = (result: LinkResult, copiedText: string): void => {
+    if (result === 'copied') {
+      Alert.alert(t('components.apiSettings.copied'), t('components.apiSettings.copiedMessage', { label: copiedText }));
+    }
+  };
+
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
   const [accessibilityRunning, setAccessibilityRunning] = useState(false);
 
@@ -136,12 +154,22 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
       } else {
         setIsEnrolled(false);
         setOrgName(null);
+        // A cloud code scanned at the first launch: fill the fields and ask to enroll at once.
+        if (cloudPrefill?.token) {
+          const url = cloudPrefill.url || DEFAULT_CLOUD_URL;
+          setCloudUrl(url);
+          setEnrollToken(cloudPrefill.token);
+          handleEnroll(url, cloudPrefill.token);
+        }
       }
     });
+  // Once, on mount: the prefill comes from the navigation that opened the settings.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleEnroll = () => {
-    if (!cloudUrl.trim() || !enrollToken.trim()) {
+  // url/token given: a code scanned at the first launch, before the fields' state has caught up.
+  const handleEnroll = (url: string = cloudUrl, token: string = enrollToken) => {
+    if (!url.trim() || !token.trim()) {
       Alert.alert(t('advanced.cloud.missingFieldsTitle'), t('advanced.cloud.missingFieldsMessage'));
       return;
     }
@@ -155,7 +183,7 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
           style: 'destructive',
           onPress: async () => {
             setEnrolling(true);
-            const result = await CloudSyncService.enroll(cloudUrl.trim(), enrollToken.trim(), enrollmentDeviceInfo());
+            const result = await CloudSyncService.enroll(url.trim(), token.trim(), enrollmentDeviceInfo());
             setEnrolling(false);
             if (result.success) {
               setIsEnrolled(true);
@@ -175,28 +203,13 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
     );
   };
 
-  // Fill the enrollment fields from a scanned QR. The cloud dashboard encodes the bare
-  // token; we also tolerate a structured payload (JSON {url,token} or "url|token") so a
-  // future richer QR can fill the server URL too.
+  // Fill the enrollment fields from a scanned QR (formats in scannedCode.ts). Anything else is
+  // put in the token field as it is, so the person sees what was read.
   const handleScanned = (raw: string) => {
     setShowScanner(false);
-    const data = raw.trim();
-    let url: string | undefined;
-    let token = data;
-    try {
-      const obj = JSON.parse(data);
-      if (obj && (obj.token || obj.url)) {
-        url = typeof obj.url === 'string' ? obj.url : undefined;
-        token = obj.token != null ? String(obj.token) : '';
-      }
-    } catch {
-      if (data.includes('|')) {
-        const [u, t] = data.split('|');
-        url = u;
-        token = t;
-      }
-    }
-    if (url) setCloudUrl(url);
+    const code = parseCloudEnrollmentQr(raw);
+    if (code?.url) setCloudUrl(code.url);
+    const token = code ? code.token : raw.trim();
     if (token) setEnrollToken(token);
   };
 
@@ -282,6 +295,15 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
                 {t('advanced.cloud.zeroTouchInfo')}
               </Text>
             </SettingsInfoBox>
+            <Text style={[styles.infoText, styles.cloudHelp]}>{t('advanced.cloud.whereIsCode')}</Text>
+            {!Platform.isTV && (
+              <SettingsButton
+                title={t('advanced.cloud.openCloud')}
+                icon="open-in-new"
+                variant="outline"
+                onPress={async () => notifyIfCopied(await openWebPage(cloudSignupLink('settings')), CLOUD_SIGNUP_URL)}
+              />
+            )}
             <SettingsInput
               label={t('advanced.cloud.cloudUrl')}
               icon="server"
@@ -310,7 +332,7 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
               title={enrolling ? t('advanced.cloud.enrolling') : t('advanced.cloud.enrollDevice')}
               icon="upload"
               variant="primary"
-              onPress={handleEnroll}
+              onPress={() => handleEnroll()}
               disabled={enrolling}
               loading={enrolling}
             />
@@ -436,6 +458,9 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
           )}
         </SettingsSection>
       )}
+
+      {/* Certificates trusted in advance by fingerprint - WebView only */}
+      {displayMode === 'webview' && <TrustedCertificatesSection />}
       
       {/* REST API - Home Assistant Integration */}
       <ApiSettingsSection />
@@ -604,6 +629,29 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
         )}
       </SettingsSection>
 
+      {/* Play Store build: no update section, so the version, the store page and the support address live here.
+          "Rate" opens the store page and never the in-app dialog: Google says not to trigger that one from a button. */}
+      {IS_PLAY_STORE_BUILD && (
+        <SettingsSection title={t('advanced.about.title')} icon="information">
+          <View style={styles.versionRow}>
+            <Text style={styles.versionLabel}>{t('advanced.updates.currentVersion')}</Text>
+            <Text style={styles.versionValue}>{currentVersion}</Text>
+          </View>
+          <SettingsButton
+            title={t('advanced.about.rate')}
+            icon="star"
+            variant="secondary"
+            onPress={async () => { notifyIfCopied(await openStoreListing(), PLAY_STORE_WEB_URL); }}
+          />
+          <SettingsButton
+            title={t('advanced.about.contact')}
+            icon="help-circle-outline"
+            variant="outline"
+            onPress={async () => { notifyIfCopied(await contactSupport(), SUPPORT_ADDRESS); }}
+          />
+        </SettingsSection>
+      )}
+
       {/* Version footer */}
       <Text style={styles.versionFooter}>
         {t('advanced.versionFooter', { version: currentVersion })}
@@ -634,6 +682,10 @@ const styles = StyleSheet.create({
   infoTitle: {
     ...Typography.label,
     color: Colors.infoDark,
+    marginBottom: Spacing.sm,
+  },
+  cloudHelp: {
+    marginTop: Spacing.md,
     marginBottom: Spacing.sm,
   },
   infoText: {

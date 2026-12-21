@@ -16,6 +16,7 @@ export { default as ScreenTimeoutSection } from './ScreenTimeoutSection';
 export { default as ManagedAppsSection } from './ManagedAppsSection';
 export { default as EscPosPrinterSection } from './EscPosPrinterSection';
 export { default as CloudPromoBanner } from './CloudPromoBanner';
+export { default as SupportBanner } from './SupportBanner';
 
 // URL Planner components
 export { default as DaySelector } from './DaySelector';

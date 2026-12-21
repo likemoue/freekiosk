@@ -58,8 +58,7 @@ object ScreenController {
                     BrightnessPrefs.applyToWindow(reactContext, activity.window)
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                        activity.setShowWhenLocked(true)
-                        activity.setTurnScreenOn(true)
+                        KeyguardHelper.applyShowWhenLocked(activity)
                         val keyguardManager = reactContext.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
                         keyguardManager.requestDismissKeyguard(activity, null)
                     } else {
@@ -89,7 +88,7 @@ object ScreenController {
                     val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         val channel = android.app.NotificationChannel(
-                            WAKE_CHANNEL_ID, "Đánh thức màn hình", android.app.NotificationManager.IMPORTANCE_HIGH
+                            WAKE_CHANNEL_ID, appCtx.getString(R.string.channel_wake_name), android.app.NotificationManager.IMPORTANCE_HIGH
                         ).apply {
                             setSound(null, null)
                             enableVibration(false)
@@ -111,7 +110,7 @@ object ScreenController {
                     val notif = builder
                         .setSmallIcon(R.mipmap.ic_launcher)
                         .setContentTitle("FreeKiosk")
-                        .setContentText("Đang đánh thức màn hình")
+                        .setContentText(appCtx.getString(R.string.notification_wake))
                         .setCategory(android.app.Notification.CATEGORY_ALARM)
                         .setFullScreenIntent(pi, true)
                         .setAutoCancel(true)

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView, FlatList, useWindowDimensions } from 'react-native';
 import StatusBar from './StatusBar';
 import MultiAppHeader from './MultiAppHeader';
+import LauncherAppIcon from './LauncherAppIcon';
 import { DEFAULT_MULTI_APP_APPEARANCE, MultiAppAppearance, getMultiAppForeground } from '../types/multiAppAppearance';
 import Icon from './Icon';
 import AppLauncherModule, { AppInfo } from '../utils/AppLauncherModule';
@@ -102,7 +103,7 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
 
   const [appLabels, setAppLabels] = useState<Record<string, string>>({});
   const [appIcons, setAppIcons] = useState<Record<string, string>>({});
-  
+
   // Return to settings — same mechanism as WebView (tap_anywhere / button)
   const gridTapCountRef = useRef<number>(0);
   const gridTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -175,7 +176,7 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
   // With no apps too: the grid is still home, and the single-app screen would wait for an app forever
   const isMultiAppMode = externalAppMode === 'multi';
   const homeScreenPackages = homeScreenApps.map(app => app.packageName).join(',');
-  
+
   // Apps on the list but gone from the tablet, removed from the website or by hand: no tile that opens nothing
   const [missingApps, setMissingApps] = useState<string>('');
 
@@ -185,9 +186,9 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
       const labels: Record<string, string> = {};
       const icons: Record<string, string> = {};
       const missing: string[] = [];
-      const appsToResolve = isMultiAppMode ? homeScreenApps : 
+      const appsToResolve = isMultiAppMode ? homeScreenApps :
         (externalAppPackage ? [{ packageName: externalAppPackage, displayName: '' }] : []);
-      
+
       await Promise.all(appsToResolve.map(async (app) => {
         // Only a clear no hides a tile: an answer that did not come is no reason to
         const installed = await Promise.resolve(AppLauncherModule.isAppInstalled?.(app.packageName)).catch(() => true);
@@ -228,7 +229,7 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
     const label = appLabels[item.packageName] || item.displayName || item.packageName.split('.').pop() || '?';
     const initials = label.substring(0, 2).toUpperCase();
     const iconUri = appIcons[item.packageName];
-    
+
     return (
       <TouchableOpacity
         style={[styles.appIconContainer, { width: appTileWidth }]}
@@ -236,10 +237,10 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
         activeOpacity={0.7}
       >
         {iconUri ? (
-          <Image
-            source={{ uri: iconUri }}
+          <LauncherAppIcon
+            packageName={item.packageName}
+            iconUri={iconUri}
             style={styles.appIconImage}
-            resizeMode="contain"
           />
         ) : (
           <View style={[styles.appIconCircle, fallbackIconStyle]}>
@@ -278,7 +279,7 @@ const ExternalAppOverlay: React.FC<ExternalAppOverlayProps> = ({
           columnWrapperStyle={styles.appGridRow}
           ListEmptyComponent={<Text style={styles.noAppsText}>{t('components.externalAppOverlay.noApps')}</Text>}
         />
-        
+
         {/* Test mode warning */}
         {backButtonMode === 'test' && (
           <View style={styles.testModeBar}>

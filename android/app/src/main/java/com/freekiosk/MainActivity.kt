@@ -28,9 +28,9 @@ import android.os.Build
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import android.Manifest
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : ReactActivity() {
@@ -93,6 +93,11 @@ class MainActivity : ReactActivity() {
     // (slow cold boot), so it must not depend on reactApplicationContext.currentActivity.
     @Volatile var kioskScreenActive = false
 
+    // True while the first-launch wizard is shown (set from JS). Nothing is a kiosk yet, so the
+    // status and navigation bars stay visible: hiding them there left people with no Back, no
+    // Home and no way out before they had chosen anything (Play review of 2026-12-18).
+    @Volatile var systemBarsVisible = false
+
     // Android TV has no touch screen, so a remote key has to wake the screensaver. True while the
     // Kiosk screen shows it (set from JS, like kioskScreenActive): the key is then consumed here
     // and does not also act on the page behind the screensaver.
@@ -146,14 +151,19 @@ class MainActivity : ReactActivity() {
       "return_tap_count" to "@kiosk_return_tap_count",
       "return_tap_timeout" to "@kiosk_return_tap_timeout",
       "volume_up_5tap_enabled" to "@kiosk_volume_up_5tap_enabled",
+      "volume_control_mode" to "@kiosk_volume_control_mode",
+      "volume_minimum_percent" to "@kiosk_volume_minimum_percent",
       "pause_page_screen_off" to "@kiosk_pause_page_screen_off",
       "webview_back_button_enabled" to "@kiosk_webview_back_button_enabled",
+      "webview_back_key_enabled" to "@kiosk_webview_back_key_enabled",
       "allow_power_button" to "@kiosk_allow_power_button",
       "allow_notifications" to "@kiosk_allow_notifications",
       "allow_system_info" to "@kiosk_allow_system_info",
       "block_factory_reset" to "@kiosk_block_factory_reset",
       "allow_hardware_screenshot" to "@kiosk_allow_hardware_screenshot",
       "allow_usb_debug_dialog" to "@kiosk_allow_usb_debug_dialog",
+      "allow_nfc_tags" to "@kiosk_allow_nfc_tags",
+      "web_nfc_enabled" to "@kiosk_web_nfc_enabled",
       "url_rotation_enabled" to "@kiosk_url_rotation_enabled",
       "url_rotation_list" to "@kiosk_url_rotation_list",
       "url_rotation_interval" to "@kiosk_url_rotation_interval",
@@ -170,6 +180,7 @@ class MainActivity : ReactActivity() {
       "screen_scheduler_enabled" to "@kiosk_screen_scheduler_enabled",
       "screen_scheduler_rules" to "@kiosk_screen_scheduler_rules",
       "screen_scheduler_wake_on_touch" to "@kiosk_screen_scheduler_wake_on_touch",
+      "screen_scheduler_wake_duration" to "@kiosk_screen_scheduler_wake_duration",
       "brightness_management_enabled" to "@brightness_management_enabled",
       "auto_brightness_enabled" to "@kiosk_auto_brightness_enabled",
       "default_brightness" to "@default_brightness",
@@ -178,6 +189,7 @@ class MainActivity : ReactActivity() {
       "webview_zoom_mode" to "@kiosk_webview_zoom_mode",
       "disable_user_zoom" to "@kiosk_disable_user_zoom",
       "disable_overscroll" to "@kiosk_disable_overscroll",
+      "dark_webview_background" to "@kiosk_dark_webview_background",
       "pull_to_refresh" to "@kiosk_pull_to_refresh",
       "session_reset_button_enabled" to "@kiosk_session_reset_button_enabled",
       "screensaver_enabled" to "@screensaver_enabled",
@@ -207,7 +219,9 @@ class MainActivity : ReactActivity() {
       "pin_mode", "external_app_mode", "status_bar",
       // Cloud enrollment over ADB. The dashboard's "Headless install (ADB)" snippet
       // has advertised --es cloud_token since the cloud shipped, but nothing read it.
-      "cloud_token", "cloud_url"
+      "cloud_token", "cloud_url",
+      // Certificates to trust in advance by SHA-256 fingerprint (see CertificateModule).
+      "trusted_cert_fingerprints"
     )
 
     /** Where a cloud_token enrolls when the command does not say. */
@@ -298,8 +312,7 @@ class MainActivity : ReactActivity() {
     // to the front. This is what makes turnScreenOn() actually wake the display
     // after a lockNow() screen-off on Android 8.1+ (alarm-screen pattern).
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-      setShowWhenLocked(true)
-      setTurnScreenOn(true)
+      KeyguardHelper.applyShowWhenLocked(this)
     }
     KeyguardHelper.dismissIfInsecure(this)
 
@@ -318,6 +331,12 @@ class MainActivity : ReactActivity() {
     // Register volume change receiver to track volume changes
     registerVolumeChangeReceiver()
 
+    // Settings that came in the setup-wizard QR code, stored during provisioning
+    // (ProvisioningConfig). Applied once, through the same checks as an ADB command.
+    ProvisioningConfig.consume(this)?.let { qrConfig ->
+      if (handleAdbConfig(qrConfig)) return
+    }
+
     // Handle ADB configuration - if config applied, app will restart
     if (handleAdbConfig(intent)) {
       return  // Exit - app restarting with new config
@@ -327,22 +346,31 @@ class MainActivity : ReactActivity() {
     // (Android 12+), the Android 13+ WiFi scan permission for visible SSID results, the camera
     // for motion detection, and notifications (Android 13+: on Samsung, a wake lock of an app
     // with notifications off is cancelled, so Auto Wake could not turn the screen back on, #317).
-    // Device Owner grants them silently; the others come back here and are asked in ONE request:
-    // Android keeps a single pending request per activity, so separate calls swallowed each other
-    // and the last prompt only showed after several launches.
-    val toAsk = requestLocationPermission() + requestBluetoothPermissions() +
-      requestWifiPermissions() + requestCameraPermission() + requestNotificationPermission()
-    if (toAsk.isNotEmpty()) {
-      ActivityCompat.requestPermissions(this, toAsk.toTypedArray(), 1001)
-    }
+    // A Device Owner grants them silently here. Without Device Owner nothing is asked at launch
+    // any more: five prompts before anyone had chosen anything read as a takeover (#499). The
+    // settings ask for each one when the feature that needs it is turned on
+    // (src/utils/runtimePermissions.ts); the helpers' lists of what is still missing are unused.
+    requestLocationPermission()
+    requestBluetoothPermissions()
+    requestWifiPermissions()
+    requestCameraPermission()
+    requestNotificationPermission()
 
     // Adjust content padding when the soft keyboard appears.
     // In immersive/kiosk mode adjustResize is ignored, so we listen for IME insets
     // and manually add bottom padding so WebView form fields stay visible.
     val contentView = findViewById<View>(android.R.id.content)
+    // While the first-launch wizard shows the bars, keep its content out from under them: with
+    // target SDK 35+ Android 15 draws the app edge to edge (elsewhere the window already fits the
+    // bars and these insets are 0).
     ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, insets ->
       val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
-      view.setPadding(0, 0, 0, imeInsets.bottom)
+      if (systemBarsVisible) {
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeInsets.bottom))
+      } else {
+        view.setPadding(0, 0, 0, imeInsets.bottom)
+      }
       insets
     }
 
@@ -721,6 +749,12 @@ class MainActivity : ReactActivity() {
         // into the tablet can see the dialog and tap Allow.
         if (getAsyncStorageValue("@kiosk_allow_usb_debug_dialog", "false") == "true") {
           whitelist.add("com.android.systemui")
+        }
+
+        // #254: opt-in, so the system NFC service can relay a scanned tag to its app in lock
+        // mode. Off by default: every screen of that service can then appear over the kiosk.
+        if (getAsyncStorageValue(NfcLockTask.STORAGE_KEY, "false") == "true") {
+          whitelist.add(NfcLockTask.PACKAGE)
         }
         
         // An Android update the website asked for keeps its screens through a restart of the kiosk
@@ -1233,7 +1267,17 @@ class MainActivity : ReactActivity() {
     hideSystemUI()
   }
 
+  /** Applies the bars wanted now: shown during the first-launch wizard, hidden otherwise. */
+  internal fun applySystemBars() {
+    hideSystemUI()
+    ViewCompat.requestApplyInsets(findViewById(android.R.id.content))
+  }
+
   private fun hideSystemUI() {
+    if (systemBarsVisible) {
+      showSystemUI()
+      return
+    }
     // Pour Android 11+ (API 30+), utiliser la nouvelle API WindowInsetsController
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       window.insetsController?.apply {
@@ -1244,6 +1288,11 @@ class MainActivity : ReactActivity() {
       }
     } else {
       // Pour Android 10 et inférieur, utiliser l'ancienne API
+      if (fullscreenFlagCleared) {
+        @Suppress("DEPRECATION")
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        fullscreenFlagCleared = false
+      }
       @Suppress("DEPRECATION")
       window.decorView.systemUiVisibility = (
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -1256,6 +1305,31 @@ class MainActivity : ReactActivity() {
       )
     }
   }
+
+  private fun showSystemUI() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      window.insetsController?.show(WindowInsets.Type.systemBars())
+      // Android 15+ draws the light wizard behind the bars: dark icons, or they vanish on it.
+      if (Build.VERSION.SDK_INT >= 35) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+          isAppearanceLightStatusBars = true
+          isAppearanceLightNavigationBars = true
+        }
+      }
+    } else {
+      // Below Android 11, App.tsx's <StatusBar hidden /> hides the status bar with this window
+      // flag, which the visibility flags alone do not undo. hideSystemUI() puts it back.
+      @Suppress("DEPRECATION")
+      if (window.attributes.flags and WindowManager.LayoutParams.FLAG_FULLSCREEN != 0) {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        fullscreenFlagCleared = true
+      }
+      @Suppress("DEPRECATION")
+      window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    }
+  }
+
+  private var fullscreenFlagCleared = false
 
   // ===== Android TV: visible focus =====
   // React Native emits no focus event for a plain view on Android, so the JS side cannot draw
@@ -1378,62 +1452,101 @@ class MainActivity : ReactActivity() {
   private val volumeUpTapTimeout = 2000L
 
   override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-    android.util.Log.d("MainActivity", "onKeyDown: keyCode=$keyCode, repeatCount=${event?.repeatCount ?: -1}")
-    
-    // Ignore auto-repeat events (when user HOLDS the volume button)
-    // Only count the initial press (repeatCount == 0)
-    if (event != null && event.repeatCount > 0) {
-      if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-        android.util.Log.d("MainActivity", "Ignoring volume key repeat (repeatCount=${event.repeatCount})")
-      }
+    android.util.Log.d(
+      "MainActivity",
+      "onKeyDown: keyCode=$keyCode, repeatCount=${event?.repeatCount ?: -1}"
+    )
+
+    val isVolumeUp = keyCode == KeyEvent.KEYCODE_VOLUME_UP
+    val isVolumeDown = keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+
+    if (!isVolumeUp && !isVolumeDown) {
       return super.onKeyDown(keyCode, event)
     }
-    
-    // Intercept Volume Up key events
-    if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
-      // Check if feature is enabled
-      val volumeUp5TapEnabled = getAsyncStorageValue("@kiosk_volume_up_5tap_enabled", "true") == "true"
 
-      // #180 — Only act while the Kiosk screen is the active route, so Volume-Up x5
-      // doesn't kick the user out of Pin/Settings (same gate as the tap fallback).
-      // kioskScreenActive is set true on KioskScreen mount/focus, so a genuinely
-      // stuck user (still on the kiosk screen) keeps the escape; it only goes false
-      // once we've already navigated to Pin/Settings.
+    val isInitialPress = event == null || event.repeatCount == 0
+
+    // Preserve the existing five-press Volume Up shortcut.
+    if (isVolumeUp && isInitialPress) {
+      val volumeUp5TapEnabled =
+        getAsyncStorageValue("@kiosk_volume_up_5tap_enabled", "true") == "true"
+
       if (volumeUp5TapEnabled && kioskScreenActive) {
         val currentTime = System.currentTimeMillis()
-        
-        // Reset counter if timeout exceeded
+
         if (currentTime - volumeUpLastTapTime > volumeUpTapTimeout) {
           volumeUpTapCount = 0
         }
-        
+
         volumeUpTapCount++
         volumeUpLastTapTime = currentTime
-        
-        android.util.Log.d("MainActivity", "Volume Up pressed! Count: $volumeUpTapCount")
-        
+
+        android.util.Log.d(
+          "MainActivity",
+          "Volume Up pressed! Count: $volumeUpTapCount"
+        )
+
         if (volumeUpTapCount >= 5) {
           volumeUpTapCount = 0
-          android.util.Log.d("MainActivity", "5-tap Volume Up detected! Navigating to PIN")
-          
           blockAutoRelaunch = true
-          
+
           Handler(Looper.getMainLooper()).postDelayed({
             sendNavigateToPinEvent()
           }, 100)
-          
-          return true // Consume the 5th tap - don't change volume
+
+          return true
         }
       }
-    } else if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-      // Volume Down resets the counter
-      if (volumeUpTapCount > 0) {
-        android.util.Log.d("MainActivity", "Volume Down pressed, resetting counter")
-        volumeUpTapCount = 0
+    }
+
+    if (isVolumeDown && isInitialPress) {
+      volumeUpTapCount = 0
+    }
+
+    // Fall back to normal volume behavior if the policy cannot be read.
+    val mode = getAsyncStorageValue(
+      "@kiosk_volume_control_mode",
+      "normal"
+    )
+
+    // Locked mode blocks both physical volume buttons.
+    if (mode == "locked") {
+      android.util.Log.d("MainActivity", "Hardware volume change blocked: locked")
+      return true
+    }
+
+    // Minimum mode blocks Volume Down at the configured threshold.
+    if (mode == "minimum" && isVolumeDown) {
+      try {
+        val audioManager =
+          getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+
+        val maxVolume =
+          audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+
+        val currentVolume =
+          audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+
+        val minimumPercent = getAsyncStorageValue(
+          "@kiosk_volume_minimum_percent",
+          "20"
+        ).toIntOrNull()?.coerceIn(0, 100) ?: 20
+
+        val minimumRaw = VolumePolicy.minimumRawVolume(maxVolume, minimumPercent)
+
+        if (currentVolume <= minimumRaw) {
+          android.util.Log.d(
+            "MainActivity",
+            "Volume Down blocked: minimum volume reached"
+          )
+          return true
+        }
+      } catch (e: Exception) {
+        android.util.Log.e("MainActivity", "Could not enforce minimum volume", e)
+        return super.onKeyDown(keyCode, event)
       }
     }
-    
-    // Let the event propagate normally
+
     return super.onKeyDown(keyCode, event)
   }
 
@@ -2180,6 +2293,14 @@ class MainActivity : ReactActivity() {
         .putString(DeviceAdminReceiver.KEY_ORG_ID, "")
         .commit()
       android.util.Log.i("FreeKiosk-ADB", "Cloud enrollment queued for $cloudUrl")
+    }
+
+    // Certificates to trust in advance, by SHA-256 fingerprint (commas, semicolons or line breaks).
+    // They live in the native store the WebView client reads, so they do not go through the
+    // pending config. The list replaces the previous one; an empty value empties it.
+    intent.getStringExtra("trusted_cert_fingerprints")?.let { raw ->
+      val count = CertificateModule.replaceTrusted(this, raw)
+      android.util.Log.i("FreeKiosk-ADB", "Trusted certificate fingerprints: $count")
     }
 
     // Mark that there is pending config

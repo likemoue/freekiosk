@@ -342,6 +342,14 @@ class KioskWatchdogService : Service() {
             return
         }
 
+        // #254: same reasoning for the screen of the system NFC service that relays a scanned
+        // tag to its app: with "Allow NFC Tags In Lock Mode" on, it is let through by lock task
+        // and takes the foreground for a moment. Opt-in only, and only while that service is in front.
+        if (isNfcRelayInFront()) {
+            DebugLog.d(TAG, "NFC tag relay is in front - skipping relaunch check")
+            return
+        }
+
         // In external app mode, the external app is expected to be in the foreground.
         // Don't relaunch MainActivity just because it's not the topActivity. (#106)
         if (getDisplayMode() == "external_app") {
@@ -634,6 +642,28 @@ class KioskWatchdogService : Service() {
         return getForegroundPackageFromEvents() == SYSTEM_UI_PACKAGE
     }
 
+    private fun isNfcRelayInFront(): Boolean {
+        if (!isNfcTagsAllowed()) return false
+        return getForegroundPackageFromEvents() == NfcLockTask.PACKAGE
+    }
+
+    private fun isNfcTagsAllowed(): Boolean {
+        return try {
+            val dbPath = getDatabasePath("RKStorage").absolutePath
+            val db = SQLiteDatabase.openDatabase(dbPath, null, SQLiteDatabase.OPEN_READONLY)
+            val cursor = db.rawQuery(
+                "SELECT value FROM catalystLocalStorage WHERE key = ?",
+                arrayOf(NfcLockTask.STORAGE_KEY))
+            val allowed = cursor.moveToFirst() && cursor.getString(0) == "true"
+            cursor.close()
+            db.close()
+            allowed
+        } catch (e: Exception) {
+            DebugLog.d(TAG, "Cannot read allow_nfc_tags: ${e.message}")
+            false
+        }
+    }
+
     private fun isUsbDebugDialogAllowed(): Boolean {
         return try {
             val dbPath = getDatabasePath("RKStorage").absolutePath
@@ -676,10 +706,10 @@ class KioskWatchdogService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Giám sát chế độ kiosk",
+                getString(R.string.channel_watchdog_name),
                 NotificationManager.IMPORTANCE_MIN   // silent, no badge
             ).apply {
-                description = "Giữ FreeKiosk luôn chạy ở chế độ kiosk"
+                description = getString(R.string.channel_watchdog_description)
                 setShowBadge(false)
             }
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -692,7 +722,8 @@ class KioskWatchdogService : Service() {
             .setContentTitle("FreeKiosk")
             // Keep-alive now covers MQTT and cloud enrolment, so name what it does rather
             // than one of the two features that ask for it.
-            .setContentText(if (keepAliveOnly) "Đang giữ kết nối" else "Chế độ kiosk đang bật")
+            .setContentText(getString(
+                if (keepAliveOnly) R.string.notification_watchdog_connected else R.string.notification_watchdog_active))
             .setSmallIcon(R.mipmap.ic_launcher)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)

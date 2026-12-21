@@ -80,7 +80,7 @@
       "mute": "Silenciar vídeos",
       "muteHint": "Reproduzir todos os vídeos sem áudio",
       "defaultDuration": "Duração padrão das imagens (segundos)",
-      "defaultDurationHint": "Por quanto tempo cada imagem é exibida (1-3600 s). É possível definir por imagem acima."
+      "defaultDurationHint": "Por quanto tempo exibir cada imagem (1-3600 s), ou 0 para deixá-la na tela sem fim, para uma única imagem ou uma transmissão MJPEG ao vivo. Dá para definir por imagem acima."
     },
     "displayOptions": {
       "title": "Opções de exibição",
@@ -195,8 +195,8 @@
       "timeoutHint": "Tempo em segundos antes de voltar à página inicial (5-3600)",
       "resetOnLoad": "Reiniciar o timer ao carregar página",
       "resetOnLoadHint": "Reiniciar o timer de inatividade quando uma nova página carregar no WebView",
-      "clearCache": "Limpar cache ao voltar",
-      "clearCacheHint": "Limpar o cache do WebView ao voltar à página inicial (recarregamento completo)",
+      "clearCache": "Redefinir a sessão ao voltar",
+      "clearCacheHint": "Ao voltar à página inicial, apaga cookies, cache e dados dos sites, para que a próxima pessoa comece desconectada. Se a própria página inicial foi usada, ela também é redefinida.",
       "scrollTop": "Rolar para o topo na página inicial",
       "scrollTopHint": "Rolar suavemente de volta ao topo da página quando já estiver na página inicial",
       "info": "O timer reinicia a cada toque na tela.\nSe já estiver na página inicial e a rolagem para o topo estiver ativada, a página vai rolar para cima.\nDesativado durante a rotação de URLs, o agendador de URLs e o protetor de tela."
@@ -238,7 +238,9 @@
       "positionXHint": "Posição horizontal: 0% (esquerda) a 100% (direita)",
       "positionY": "Posição Y (%)",
       "positionYHint": "Posição vertical: 0% (topo) a 100% (base)",
-      "resetPosition": "Restaurar posição padrão"
+      "resetPosition": "Restaurar posição padrão",
+      "backKey": "A tecla Voltar volta na página",
+      "backKeyHint": "A tecla Voltar (controle da TV, botão ou gesto) volta no histórico da página. Permite que uma página feche uma janela com Voltar. Desativado: Voltar não faz nada na tela do quiosque."
     },
     "backgroundApps": {
       "title": "Apps em segundo plano",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "Opções de despertar",
       "wakeOnTouch": "Despertar ao tocar",
       "wakeOnTouchHint": "Permitir que a tela desperte temporariamente ao ser tocada durante um período de repouso agendado",
+      "wakeDuration": "Ficar acesa após um toque (minutos)",
+      "wakeDurationHint": "Após um toque durante um período de repouso, a tela fica acesa até ninguém tocá-la por esse tempo e depois volta a repousar",
       "noWakeWarning": "O toque não vai despertar a tela durante os períodos de repouso. Use o horário de despertar agendado ou a API REST para ligar a tela de novo.",
       "howItWorksTitle": "Como funciona a agenda da tela",
       "howItWorksLine1": "• A tela DESLIGA automaticamente no horário de repouso agendado",
@@ -436,6 +440,11 @@
       "pullToRefresh": "Puxar para atualizar",
       "pullToRefreshHint": "Arrastar para baixo a partir do topo da página a recarrega, como em um navegador. Não faz nada se a página ou a lista sob o dedo estiver rolada."
     },
+    "webViewBackground": {
+      "title": "Fundo da página",
+      "dark": "Fundo da página preto",
+      "darkHint": "Mostra preto em vez de branco atrás da página enquanto ela carrega ou é redesenhada, por exemplo quando a tela acorda girada. Feito para páginas que já têm um fundo escuro."
+    },
     "userAgent": {
       "title": "User Agent",
       "label": "User Agent personalizado",
@@ -475,6 +484,8 @@
     }
   },
   "security": {
+    "webNfc": "Ler etiquetas NFC em páginas da Web",
+    "webNfcHint": "O site HTTPS configurado pode pedir para ler etiquetas NFC e seus números de série. Permita o acesso para a página atual ou sempre para este site.",
     "lockMode": {
       "title": "Modo Bloqueio",
       "enable": "Ativar Modo Bloqueio",
@@ -482,6 +493,7 @@
       "disabledWarning": "Com o Modo Bloqueio desativado, os usuários podem sair do app normalmente",
       "screenPinningInfo": "Fixação de tela ativada: só o gesto de 5 toques + código PIN permite sair",
       "noDeviceOwnerWarning": "Sem Device Owner, os usuários podem sair pelo gesto Voltar + Apps recentes. Defina o FreeKiosk como Device Owner para um bloqueio completo.",
+      "managedLockInfo": "Seu gerenciamento de dispositivos (MDM) permite que o FreeKiosk bloqueie este dispositivo: Início, Apps recentes e Voltar ficam bloqueados mesmo sem o FreeKiosk ser Device Owner.",
       "externalAppNoOwnerError": "Device Owner necessário: o Modo Bloqueio não funciona no modo App externo sem os privilégios de Device Owner.",
       "externalAppOwnerInfo": "Modo Bloqueio ativado: só 5 toques em qualquer lugar da tela + código PIN permitem sair do app externo",
       "blockPowerMenu": "Bloquear menu de energia",
@@ -499,7 +511,19 @@
       "allowHardwareScreenshotsHint": "O Modo Bloqueio bloqueia a combinação Liga/desliga + Volume - para captura de tela para todos que usam o dispositivo. Ative para permiti-la de novo com o Modo Bloqueio ligado. Qualquer pessoa na frente do dispositivo poderá então capturar a tela. Entra em vigor na próxima vez que o Modo Bloqueio for iniciado.",
       "allowUsbDebugDialog": "Permitir o aviso de depuração USB no Modo Bloqueio",
       "allowUsbDebugDialogHint": "Quando um novo computador é conectado, o Android pergunta no dispositivo \"Permitir depuração USB?\". O Modo Bloqueio impede esse aviso de aparecer, então um novo computador continua sem autorização até o Modo Bloqueio ser desligado. Ative para deixar o aviso aparecer com o Modo Bloqueio ligado. Somente Device Owner. Entra em vigor na próxima vez que o Modo Bloqueio for iniciado. Verificado apenas no Android puro.",
-      "allowUsbDebugDialogWarning": "Enquanto isto estiver ligado, qualquer pessoa que conectar um computador ao dispositivo pode ver o aviso e tocar em Permitir, o que dá a esse computador acesso ADB. As outras telas da interface do sistema também deixam de ser bloqueadas. Desligue quando terminar."
+      "allowUsbDebugDialogWarning": "Enquanto isto estiver ligado, qualquer pessoa que conectar um computador ao dispositivo pode ver o aviso e tocar em Permitir, o que dá a esse computador acesso ADB. As outras telas da interface do sistema também deixam de ser bloqueadas. Desligue quando terminar.",
+      "allowNfcTags": "Permitir tags NFC no Modo Bloqueio",
+      "allowNfcTagsHint": "O Android entrega uma tag NFC lida ao seu app por uma tela do serviço NFC do sistema, que o Modo Bloqueio impede: uma tag que abre um app (por exemplo uma tag do Home Assistant) então não faz nada. Ative para deixar essa tela passar. O app aberto pela tag também precisa estar permitido, como app gerenciado. Vale a partir da próxima vez que o Modo Bloqueio iniciar.",
+      "allowNfcTagsWarning": "Enquanto isto estiver ligado, o serviço NFC do sistema pode mostrar telas próprias sobre o quiosque quando uma tag é lida (por exemplo uma lista de apps ou um pedido de conexão Wi-Fi). Ative só se você controla as tags e quem pode acessar o dispositivo."
+    },
+    "volumeControl": {
+      "volumeControl": "Controle de volume",
+      "volumeControlHint": "Escolha como os usuários podem ajustar o volume do dispositivo.",
+      "volumeNormal": "Normal",
+      "volumeLocked": "Bloqueado",
+      "volumeMinimum": "Volume mínimo",
+      "minimumVolume": "Volume mínimo (%)",
+      "minimumVolumeHint": "Os usuários não podem diminuir o volume abaixo desta porcentagem."
     },
     "autoLaunch": {
       "title": "Abertura automática",
@@ -657,7 +681,9 @@
       "unknownError": "Erro desconhecido",
       "leaveConfirmTitle": "Sair do gerenciamento pela nuvem",
       "leaveConfirmMessage": "Isto vai desconectar o dispositivo da nuvem e apagar todas as configurações do FreeKiosk.\n\nContinuar?",
-      "unenroll": "Cancelar registro"
+      "unenroll": "Cancelar registro",
+      "whereIsCode": "O token de registro aparece no painel do FreeKiosk Cloud quando você adiciona um dispositivo. Ainda não tem conta? Crie uma em cloud.freekiosk.app.",
+      "openCloud": "Abrir o FreeKiosk Cloud"
     },
     "updates": {
       "title": "Atualizações",
@@ -684,6 +710,20 @@
       "empty": "Nenhum certificado aceito",
       "expired": "Expirou: ",
       "expires": "Expira: "
+    },
+    "trustedCertificates": {
+      "title": "Certificados confiáveis",
+      "hint": "Confie antecipadamente no certificado de um servidor pela impressão digital SHA-256, por exemplo para um tablet diante do qual ninguém pode aceitar o aviso. Só uma correspondência exata é aceita: qualquer outro certificado autoassinado continua perguntando.",
+      "empty": "Nenhum certificado confiável adicionado",
+      "fingerprintLabel": "Impressão digital SHA-256",
+      "fingerprintHint": "Cole o resultado de: openssl x509 -noout -fingerprint -sha256 -in cert.pem. Você também pode copiá-la do aviso do certificado.",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "Nome (opcional)",
+      "labelPlaceholder": "Home Assistant",
+      "add": "Confiar neste certificado",
+      "invalid": "Isto não é uma impressão digital SHA-256: ela tem 32 bytes, ou seja, 64 caracteres hexadecimais.",
+      "removeTitle": "Remover certificado confiável",
+      "removeMessage": "Deixar de confiar neste certificado? O aviso voltará a aparecer na próxima vez que uma página o usar."
     },
     "accessibility": {
       "title": "Serviço de acessibilidade",
@@ -739,6 +779,11 @@
       "never": "Nunca desligar",
       "failed": "Não foi possível alterar o tempo limite da tela: {{error}}",
       "keepScreenOnNote": "“Manter a tela ligada” está ativado: a tela do quiosque fica acesa seja qual for a escolha aqui. Este tempo vale enquanto outro app está aberto, ou depois de desativar essa opção (aba Tela)."
+    },
+    "about": {
+      "title": "Sobre",
+      "rate": "Avaliar o FreeKiosk no Google Play",
+      "contact": "Falar com o suporte"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +848,14 @@
     "preview": "Pré-visualização",
     "cancel": "Cancelar",
     "update": "Atualizar",
-    "add": "Adicionar"
+    "add": "Adicionar",
+    "navButtonSize": {
+      "title": "Tamanho dos botões de navegação",
+      "small": "Pequeno",
+      "medium": "Médio",
+      "large": "Grande",
+      "xlarge": "Extra grande"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +868,12 @@
       "title": "Gerencie seus dispositivos pelo FreeKiosk Cloud",
       "body": "Configurações remotas, comandos e visão geral da frota.",
       "connect": "Conectar",
+      "dismiss": "Fechar"
+    },
+    "supportBanner": {
+      "title": "Algo não está funcionando?",
+      "body": "Escreva para {{address}} e conte o que deu errado.",
+      "contact": "Escrever",
       "dismiss": "Fechar"
     },
     "backupRestore": {
@@ -1648,6 +1706,133 @@
       "4": "Qui",
       "5": "Sex",
       "6": "Sáb"
+    }
+  },
+  "setup": {
+    "progress": "Etapa {{current}} de {{total}}",
+    "back": "Voltar",
+    "next": "Avançar",
+    "errorGeneric": "Algo deu errado ao salvar. Tente novamente.",
+    "welcome": {
+      "title": "Bem-vindo ao FreeKiosk",
+      "text": "Mostre uma única página da web neste dispositivo e mantenha os visitantes nela. A configuração leva cerca de um minuto.",
+      "start": "Configurar este tablet",
+      "startTv": "Configurar esta TV",
+      "cloudConnect": "Conectar ao FreeKiosk Cloud",
+      "advanced": "Conheço o FreeKiosk: abrir todas as configurações",
+      "cloudPin": "Nenhum PIN para escolher agora: até você definir o seu, o PIN das configurações é 1234."
+    },
+    "scan": {
+      "title": "Escanear um QR code",
+      "text": "Dois tipos de código funcionam aqui.",
+      "setupTitle": "Um código de configuração do freekiosk.app",
+      "setupText": "Criado em freekiosk.app/setup-qr/: a página a exibir, o PIN e algumas configurações, em uma só leitura.",
+      "cloudTitle": "Um código do FreeKiosk Cloud",
+      "cloudText": "Exibido no painel do FreeKiosk Cloud quando você adiciona um dispositivo: este dispositivo entra na sua frota.",
+      "open": "Abrir a câmera",
+      "hint": "Aponte a câmera para um código de configuração ou um código do FreeKiosk Cloud",
+      "unknown": "Este não é um código de configuração do FreeKiosk nem um código do FreeKiosk Cloud."
+    },
+    "url": {
+      "title": "Qual página deve mostrar?",
+      "text": "Digite o endereço da página. Ela abre em tela cheia.",
+      "label": "Endereço da página",
+      "hint": "Por exemplo seu painel ou um aplicativo web. Um servidor local também funciona: http://192.168.1.20:8123",
+      "errorEmpty": "Digite o endereço da página.",
+      "errorInvalid": "Isto não parece um endereço da web. Tente algo como https://example.com",
+      "errorBlocked": "Este tipo de endereço não é permitido."
+    },
+    "page": {
+      "title": "Sua página usa a câmera, o microfone ou a localização?",
+      "text": "Depois que o quiosque está em execução, o Android não consegue mais pedi-los. Marque o que sua página precisa e permita agora.",
+      "camera": "Câmera",
+      "cameraText": "Videochamadas, leitura de crachá ou código de barras, fotos",
+      "microphone": "Microfone",
+      "microphoneText": "Chamadas, entrada por voz",
+      "location": "Localização",
+      "locationText": "Mapas, encontrar o local mais próximo",
+      "hint": "Não tem certeza? Pule esta etapa: você pode permitir depois nas configurações do Android, Apps > FreeKiosk > Permissões.",
+      "allow": "Permitir e continuar"
+    },
+    "pin": {
+      "titleChoose": "Escolha seu PIN",
+      "textChoose": "De {{min}} a {{max}} dígitos. Ele reabre as configurações: guarde-o em um lugar seguro.",
+      "titleConfirm": "Confirme seu PIN",
+      "textConfirm": "Digite o mesmo PIN mais uma vez.",
+      "label": "PIN",
+      "confirm": "Confirmar",
+      "errorLength": "O PIN deve ter de {{min}} a {{max}} dígitos.",
+      "errorMismatch": "Os dois PINs são diferentes. Escolha seu PIN novamente.",
+      "errorSave": "Não foi possível salvar o PIN neste dispositivo. Tente novamente."
+    },
+    "alive": {
+      "title": "Mantê-lo em funcionamento",
+      "text": "Duas coisas ajudam o quiosque a continuar ligado após uma reinicialização ou um longo período parado.",
+      "autoLaunchTitle": "Iniciar o FreeKiosk quando o dispositivo reiniciar",
+      "autoLaunchText": "Recomendado: após uma queda de energia, a página volta sozinha.",
+      "batteryTitle": "Não deixar o Android pausar o app",
+      "batteryText": "Permita que o FreeKiosk ignore a otimização de bateria, para que a página continue rodando.",
+      "batteryAllow": "Permitir"
+    },
+    "lock": {
+      "title": "Bloquear o dispositivo",
+      "text": "Um quiosque só serve se os visitantes não puderem sair da página.",
+      "lockTitle": "Bloquear este dispositivo (recomendado)",
+      "lockText": "O Android pede para você confirmar uma vez. Para sair da página, você usará o gesto secreto e seu PIN.",
+      "lockTextOwner": "O bloqueio completo está disponível neste dispositivo: os visitantes não podem sair da página.",
+      "laterTitle": "Agora não",
+      "laterText": "Você pode bloqueá-lo depois nas configurações, aba Segurança.",
+      "fullTitle": "Quer um bloqueio completo?",
+      "fullText": "O modo Device Owner também bloqueia a barra de navegação e o menu de desligar. Precisa de um computador, uma única vez.",
+      "fullLink": "Ler o guia",
+      "tvTitle": "Bloquear uma TV",
+      "tvText": "Uma TV não é bloqueada como um tablet. Para manter os visitantes na página, o FreeKiosk precisa do modo Device Owner, configurado uma vez a partir de um computador. O quiosque funciona sem ele e você pode adicioná-lo depois."
+    },
+    "ready": {
+      "title": "Seu quiosque está pronto",
+      "text": "Os visitantes veem apenas a página. Veja como voltar às configurações.",
+      "settingsTitle": "Abrir as configurações",
+      "tapStep": "Toque {{count}} vezes rapidamente no mesmo lugar, em {{seconds}} segundos.",
+      "pinStep": "Depois digite seu PIN.",
+      "practiceHint": "Experimente aqui: toque {{count}} vezes",
+      "practiceDone": "Esse é o gesto",
+      "volume": "Você também pode pressionar 5 vezes Aumentar volume.",
+      "tvBack": "Pressione Voltar 5 vezes seguidas e depois digite seu PIN.",
+      "pinningNote": "O Android vai pedir para você confirmar o bloqueio.",
+      "start": "Iniciar o quiosque",
+      "openSettings": "Abrir as configurações primeiro",
+      "bootTitle": "Iniciar na inicialização precisa de mais uma permissão",
+      "bootText": "Sem “Sobrepor a outros apps”, o Android impede o FreeKiosk de iniciar após uma reinicialização. Permita e volte aqui.",
+      "bootAllow": "Permitir",
+      "cloudTitle": "Vários dispositivos? Gerencie todos pelo FreeKiosk Cloud"
+    },
+    "qr": {
+      "title": "QR code de configuração",
+      "apply": "Usar esta configuração",
+      "on": "ativado",
+      "off": "desativado",
+      "secretsWarning": "Este código contém um PIN ou uma chave de API. Quem o fotografar os conhece: mantenha-o longe de olhares.",
+      "pinMissing": "Este código não tem PIN: você vai escolher um neste dispositivo.",
+      "errorApiKeySave": "Não foi possível salvar a chave de API. Tente novamente.",
+      "error": {
+        "notQr": "Este não é um QR code de configuração do FreeKiosk.",
+        "version": "Este QR code foi criado para uma versão mais recente do FreeKiosk. Atualize o app e escaneie de novo.",
+        "expired": "Este QR code expirou. Crie um novo em freekiosk.app/setup-qr/.",
+        "invalidUrl": "O endereço da página neste QR code não é válido.",
+        "invalidField": "Este QR code contém um valor que o FreeKiosk não pode usar ({{field}})."
+      },
+      "summary": {
+        "page": "Página: {{url}}",
+        "kiosk": "Bloquear o dispositivo: {{value}}",
+        "autoLaunch": "Iniciar na inicialização: {{value}}",
+        "orientation": "Orientação: {{value}}",
+        "brightness": "Brilho: {{value}} %",
+        "statusBar": "Barra de status: {{value}}",
+        "pin": "PIN: incluído no código",
+        "apiKey": "Chave da API REST: incluída no código (a API REST será ativada)",
+        "expires": "Válido até {{date}}",
+        "unused": "Não usado por este app: {{list}}"
+      }
     }
   }
 }

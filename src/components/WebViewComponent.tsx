@@ -37,11 +37,10 @@ import type { ProvisioningStatus } from '../utils/CloudSyncService';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_CLOUD_URL } from '../config/features';
+import { cloudSignupLink } from '../utils/cloudLinks';
+import { onDefaultNetworkChange } from '../utils/NetworkWatch';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-const CLOUD_URL = DEFAULT_CLOUD_URL;
 
 interface WebViewComponentProps {
   url: string;
@@ -73,11 +72,14 @@ interface WebViewComponentProps {
   zoomMode?: string; // 'standard' (CSS zoom) | 'fit' (viewport reflow, #188)
   disableUserZoom?: boolean; // Prevent pinch-to-zoom and double-tap zoom
   disableOverscroll?: boolean; // Remove the elastic stretch at the edges of the page (#233)
+  darkWebViewBackground?: boolean; // Black instead of white behind the page while it loads or redraws (#472)
   pullToRefresh?: boolean; // Drag down from the top of the page reloads it, as in a browser
   customUserAgent?: string; // Custom User-Agent string (empty = default modern Chrome UA)
   basicAuthCredential?: { username: string; password: string };
   onRenderProcessGone?: (didCrash: boolean) => void; // #198 — renderer process died, ask parent to remount
   inactive?: boolean; // Kept loaded but hidden (dashboard): no speech, no print
+  webNfcEnabled?: boolean;
+  webNfcPaused?: boolean;
   initialMediaPaused?: boolean; // #177: mounted while media is paused (behind the screensaver)
   mediaGuard?: boolean; // #177: install the media guard in the page (only when "Pause audio/video when hidden" is on)
 }
@@ -153,11 +155,14 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
   zoomMode = 'standard',
   disableUserZoom = false,
   disableOverscroll = false,
+  darkWebViewBackground = false,
   pullToRefresh = false,
   customUserAgent = '',
   basicAuthCredential,
   onRenderProcessGone,
   inactive = false,
+  webNfcEnabled = false,
+  webNfcPaused = false,
   initialMediaPaused = false,
   mediaGuard = false,
 }, ref) => {
@@ -170,6 +175,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
   const [mediaPaused, setMediaPaused] = useState<boolean>(initialMediaPaused);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
+  const [retryKey, setRetryKey] = useState<number>(0);
   const [errorReason, setErrorReason] = useState<string | null>(null);
   // The loading overlay follows the device's dark theme, so a dark dashboard is not
   // preceded by a white flash on every load.
@@ -296,6 +302,43 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     blockedUrlTimerRef.current = setTimeout(() => setBlockedUrlMessage(null), 2000);
   }, [urlFilterShowFeedback]);
 
+  // #462: retry a failed load by mounting a fresh WebView, never by swapping its `source`.
+  // react-native-webview skips a source equal to the WebView's current URL, and after a fast
+  // failure the current URL is the failed one (Chromium's error page): the `about:blank` round
+  // trip could be skipped and the retry never loaded anything, leaving "Loading..." for good.
+  // A new native view has no current URL, so its first source always loads.
+  const autoReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryWithFreshWebView = (): void => {
+    autoReloadTimerRef.current = null;
+    setRetryKey(k => k + 1);
+    setError(false);
+    setLoading(true);
+    setPageLoaded(false);
+  };
+  const scheduleAutoReload = (delayMs: number = 5000): void => {
+    if (autoReloadTimerRef.current) clearTimeout(autoReloadTimerRef.current);
+    autoReloadTimerRef.current = setTimeout(retryWithFreshWebView, delayMs);
+  };
+  React.useEffect(() => () => {
+    if (autoReloadTimerRef.current) clearTimeout(autoReloadTimerRef.current);
+  }, []);
+
+  // A page on the error screen is retried as soon as Android reports a new default network
+  // (Wi-Fi back, a VPN coming up) instead of at the next timed retry. Reported on 2.1.0 with an
+  // always-on VPN: after boot the page failed with net::ERR_NETWORK_ACCESS_DENIED and only a new
+  // WebView loaded it. The short delay lets the new route settle; a retry that fails again falls
+  // back to the timed retries.
+  const errorRef = useRef<boolean>(false);
+  errorRef.current = error;
+  React.useEffect(() => {
+    if (!autoReload) return undefined;
+    return onDefaultNetworkChange(() => {
+      if (errorRef.current) scheduleAutoReload(1000);
+    });
+    // scheduleAutoReload only touches refs and state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoReload]);
+
   // #366: the main page was blocked by the URL filter and nothing is shown. Say so on the error
   // screen instead of leaving a blank view, and retry like any other failure.
   const showBlockedPage = (blockedUrl: string): void => {
@@ -307,13 +350,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     );
     setError(true);
     setLoading(false);
-    if (autoReload) {
-      setTimeout(() => {
-        setError(false);
-        setLoading(true);
-        setPageLoaded(false);
-      }, 5000);
-    }
+    if (autoReload) scheduleAutoReload();
   };
 
   // Expose goBack, scrollToTop, and clearCache methods to parent via ref
@@ -441,17 +478,15 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     window.__FREEKIOSK_INITIALIZED__ = true;
 
     // ===== Web page zoom (#188) =====
-    // CSS zoom, but the target element differs:
-    //   'standard' -> document.documentElement (<html>). Good for most sites.
-    //   'fit'      -> document.body. This is exactly what HADashboard does
-    //                 (twanjaarsveld/HADashboard, MainActivity.applyCssZoom:
-    //                 'document.body.style.zoom = factor'). Home Assistant measures
-    //                 its card layout from the body's content box, so zooming the
-    //                 body makes the dashboard RE-FLOW its columns and fill the
-    //                 screen, instead of just enlarging card contents inside cards
-    //                 that don't grow (which is what zooming <html> does). The native
-    //                 useWideViewPort + loadWithOverviewMode (scalesPageToFit) are
-    //                 already enabled, matching HADashboard's WebView settings.
+    //   'standard' -> CSS zoom on document.documentElement (<html>) above 100%. Good for most sites.
+    //   'fit'      -> a mobile viewport 1/ZOOM times the screen width, scaled by ZOOM. The page
+    //                 lays itself out on that width, so a Home Assistant dashboard RE-FLOWS its
+    //                 columns and fills the screen instead of just enlarging card contents
+    //                 inside cards that don't grow. It used to zoom document.body (the
+    //                 HADashboard method), which reflows too but leaves 100vh at ZOOM x the
+    //                 screen height (#439). The native useWideViewPort + loadWithOverviewMode
+    //                 (scalesPageToFit) are enabled, so the WebView honours the viewport.
+    // Below 100% both modes use the viewport (#382).
     (function() {
       var ZOOM = ${zoomLevel} / 100;
       var FIT = ${zoomMode === 'fit' ? 'true' : 'false'};
@@ -472,10 +507,13 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
         vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
       }
 
-      if (ZOOM < 1) {
+      if (ZOOM < 1 || (FIT && ZOOM > 1)) {
         // Zoom out (#382): CSS zoom shrinks the boxes but not the viewport units, so a page laid
         // out with height:100vh stayed at ZOOM x the screen height with white below it. A mobile
         // viewport that is 1/ZOOM times larger makes the page lay itself out on the whole screen.
+        // Zoom in with 'fit' (#439): the same in reverse, the zoomed body made a 100vh page ZOOM x
+        // the screen height, so it scrolled. A viewport 1/ZOOM times smaller narrows the layout
+        // just the same, and 100vh is the screen height again.
         var applyViewport = function() {
           var vp = document.querySelector('meta[name="viewport"]');
           if (!vp) {
@@ -494,19 +532,8 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
         }
         // screen.width changes with the orientation.
         window.addEventListener('orientationchange', function() { setTimeout(applyViewport, 300); });
-      } else if (ZOOM !== 1) {
-        var applyZoom = function() {
-          if (FIT) {
-            if (document.body) { document.body.style.zoom = String(ZOOM); }
-          } else {
-            document.documentElement.style.zoom = String(ZOOM);
-          }
-        };
-        applyZoom();
-        // body may not exist yet if injected very early — re-apply once on DOM ready.
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', applyZoom);
-        }
+      } else if (ZOOM > 1) {
+        document.documentElement.style.zoom = String(ZOOM);
       }
     })();
 
@@ -1391,13 +1418,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     // This is the ONLY way to prevent the native WebView error page from covering our overlay
     webViewRef.current?.injectJavaScript('window.location.href = "about:blank"; true;');
     
-    if (autoReload) {
-      setTimeout(() => {
-        setError(false);
-        setLoading(true);
-        setPageLoaded(false);
-      }, 5000);
-    }
+    if (autoReload) scheduleAutoReload();
   };
 
   const handleHttpError = (event: any): void => {
@@ -1427,13 +1448,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     webViewRef.current?.injectJavaScript('window.location.href = "about:blank"; true;');
 
     // Auto-retry only when the feature is enabled.
-    if (autoReload) {
-      setTimeout(() => {
-        setError(false);
-        setLoading(true);
-        setPageLoaded(false);
-      }, 5000);
-    }
+    if (autoReload) scheduleAutoReload();
   };
 
   // #198 — The Chromium renderer process died (typically an OOM kill). The native
@@ -1456,6 +1471,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
   };
 
   const handleReload = (): void => {
+    setRetryKey(k => k + 1);
     setError(false);
     setLoading(true);
     setPageLoaded(false);
@@ -1473,7 +1489,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
   };
 
   const handleDiscoverCloud = (): void => {
-    Linking.openURL(CLOUD_URL).catch(err =>
+    Linking.openURL(cloudSignupLink('welcome_screen')).catch(err =>
       console.error('[FreeKiosk] Failed to open Cloud URL:', err)
     );
   };
@@ -1555,7 +1571,7 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
             {showCloudPromo && (
               <View style={styles.cloudPromoBox} testID="welcome-cloud-promo">
                 <View style={styles.cloudPromoHeader}>
-                  <Icon name="cloud-cog" size={22} color="#fff" style={styles.buttonLeadingIcon} />
+                  <Icon name="cloud-outline" size={22} color="#fff" style={styles.buttonLeadingIcon} />
                   <Text style={styles.cloudPromoTitle}>{t('components.webView.cloudTitle')}</Text>
                 </View>
                 <Text style={styles.cloudPromoText}>{t('components.webView.cloudText')}</Text>
@@ -1599,20 +1615,28 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
     );
   }
 
+  // Only bind the reader to the configured HTTPS origin, never a redirect or iframe.
+  // A change of origin or opt-in remounts the view before any page script runs.
+  const origin = webNfcEnabled ? originOf(url) : null;
+  const nfcOrigin = origin?.startsWith('https://') && !/[*@]/.test(origin) ? origin : null;
+  const nfcState = inactive || webNfcPaused ? 'paused' : 'active';
+
   return (
     <View style={styles.container}>
       <WebView
+        key={nfcOrigin ? `${retryKey}:${nfcOrigin}` : retryKey}
+        nativeID={nfcOrigin ? `web-nfc:${nfcState}:${nfcOrigin}` : undefined}
         ref={webViewRef}
         nativeConfig={{ component: NativeWebViewWithRef as any }}
         source={{ uri: error ? 'about:blank' : url }}
-        style={styles.webview}
+        style={[styles.webview, darkWebViewBackground && styles.webviewDark]}
         
         // User Agent - Modern Chrome on Android to avoid WAF blocks (e.g. SiteGround)
         // Custom UA takes precedence if set, otherwise use a recent Chrome stable UA
         userAgent={customUserAgent?.trim() || defaultUserAgent()}
         
         originWhitelist={pdfViewerEnabled ? ['http://*', 'https://*', 'file://*', 'content://*'] : ['http://*', 'https://*']}
-        mixedContentMode="always"
+        mixedContentMode={nfcOrigin ? 'never' : 'always'}
         // Left undefined when off, so the library default ('always') applies as before.
         overScrollMode={disableOverscroll ? 'never' : undefined}
         onHttpError={handleHttpError}
@@ -1959,14 +1983,12 @@ const WebViewComponent = forwardRef<WebViewComponentRef, WebViewComponentProps>(
   );
 });
 
-
 const FeatureItem: React.FC<{ icon: IconName; text: string }> = ({ icon, text }) => (
   <View style={styles.featureItem}>
     <Icon name={icon} size={22} color="#2b7fff" style={styles.featureIcon} />
     <Text style={styles.featureText}>{text}</Text>
   </View>
 );
-
 
 const styles = StyleSheet.create({
   // WELCOME SCREEN STYLES
@@ -2174,6 +2196,12 @@ const styles = StyleSheet.create({
   },
   webview: { 
     flex: 1 
+  },
+  // The WebView's own background, shown for a few frames while the page loads or redraws,
+  // e.g. after the screen wakes with a new rotation. White by default; black only when the
+  // "Black page background" setting is on (#472), for pages with a dark background of their own.
+  webviewDark: {
+    backgroundColor: '#000',
   },
   loadingContainer: {
     position: 'absolute',

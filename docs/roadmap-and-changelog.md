@@ -29,6 +29,12 @@
 
 | Version | Date | Channel | Highlights |
 |---|---|---|---|
+| **v2.2.1-beta.1** | 2026-12-16 | Beta | Live clock and calendar icons on the Multi-App home screen; Wake on Touch keeps the screen on while in use during a scheduled sleep; a failed page loads as soon as the network comes back; Wake on proximity no longer wakes the screensaver right after it starts |
+| **v2.2.0-beta.1** | 2026-12-15 | Beta | FreeKiosk Cloud in one tap at the first launch and one scanner for setup and cloud QR codes; more settings in the setup QR code; media volume policies; Back key through the page history; bigger dashboard navigation buttons; Reload on Error and Reset the session on return fixed |
+| **v2.1.1** | 2026-12-11 | Stable | Setup QR code, guided first launch, Japanese and fixes (promotion of 2.1.1-beta.1, no code change) |
+| **v2.1.0** | 2026-12-04 | Stable | Android TV, Digital Signage, corner taps, face wake and fixes (promotion of 2.1.0-beta.4, no code change) |
+| **v2.1.1-beta.1** | 2026-12-03 | Beta | Set up a tablet by scanning a QR code made on freekiosk.app/setup-qr, with the scanner now bundled (it also works without Google services, Cloud enrollment included); the first-launch wizard asks for "Display over other apps" so start at boot works; Japanese; a guided first launch; trusted certificates by SHA-256 fingerprint; NFC tags in Lock Mode (opt-in); the texts Android shows are translated; an OpenAPI description of the REST API; Play Store support banner and rating prompt; settings in the provisioning QR code; five MQTT commands fixed; the lock screen stays in front of the kiosk; many fixes |
+| **v2.1.0-beta.4** | 2026-11-26 | Beta | Corner taps and a remote command to reach the PIN screen; the page no longer sleeps when audio and video pause while hidden; "Only wake for a face" finds faces; `auto_wake_on_screen_off` over ADB; a second host with a self-signed certificate is proposed; REST and MQTT commands survive an ADB config restart; going back from the PIN page no longer stacks a second Kiosk screen |
 | **v2.1.0-beta.3** | 2026-11-18 | Beta | An APK half the size (64 MB down to 30 MB); a local file or a document picked on the device as the kiosk page; pull down to refresh; an option to pause the page while the screen is off; a stable Android ID in the REST API and the cloud; the loading error says why the page failed; third-party notices in the repository and the APK; many fixes |
 | **v2.1.0-beta.2** | 2026-11-06 | Beta | Polish and Simplified Chinese; full-screen dashboard tiles with two-finger gestures; screen orientation lock; screensaver fade-out and wake only for a face; the remote of a TV wakes the screensaver; the camera works while another app is in front; many REST, MQTT and screensaver fixes |
 | **v2.1.0-beta.1** | 2026-10-24 | Beta | Android TV, Google TV and Fire TV; digital signage playlists from FreeKiosk Cloud (with web pages and YouTube); German, Italian, Dutch and Spanish |
@@ -218,7 +224,7 @@ it is stable and feature-complete, and **no date is set**.
 | Metric | Current | Target | Status |
 |---|---|---|---|
 | **API Endpoints** | 40+ | 50+ | On Track |
-| **MQTT Entities** | 42 | 50+ | On Track |
+| **MQTT Entities** | 50 (49 in 2.1.0) | 50+ | On Track |
 | **Platform Support** | Android 8+ | Android 7+ | Research |
 | **Languages** | 7 (EN, FR, DE, ES, IT, NL, PT-BR) | EN, FR, DE, ES | Complete |
 | **Device Models** | 20+ | 50+ | On Track |

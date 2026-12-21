@@ -21,7 +21,7 @@
 
 Đây là bản fork của [FreeKiosk](https://github.com/RushB-fr/freekiosk) do [Rushb](https://rushb.fr) phát triển, giấy phép MIT. So với bản gốc:
 
-- **Tiếng Việt là ngôn ngữ mặc định**, trên toàn bộ giao diện ứng dụng, thông báo hệ thống và tài liệu. Vẫn đổi được sang ngôn ngữ khác trong Cài đặt.
+- **Tiếng Việt là ngôn ngữ mặc định**, trên toàn bộ giao diện ứng dụng, thông báo hệ thống và tài liệu. Vẫn đổi được sang ngôn ngữ khác trong Cài đặt. Riêng vài dòng chính Android hiển thị (màn hình khởi động, kênh thông báo của các dịch vụ) theo ngôn ngữ của máy: tiếng Việt khi máy để tiếng Việt.
 - **Có website quản lý tự vận hành** ở thư mục [`cloud/`](cloud/README.md), thay cho dịch vụ FreeKiosk Cloud trả phí, cùng giao thức nên ứng dụng dùng được ngay.
 - **Cập nhật ứng dụng** lấy từ các bản phát hành của repo này, không phải repo gốc.
 - **An toàn hơn khi có proxy phía trước:** trang chặn của Cloudflare hoặc Nginx Proxy Manager không còn khiến máy tự xóa đăng ký.
@@ -46,7 +46,7 @@
 
 1. Build APK theo [hướng dẫn](cloud/docs/TRIEN-KHAI.md#6-build-ứng-dụng-android), hoặc tải về từ website quản lý của bạn.
 2. Cài lên máy tính bảng Android 8.0 trở lên.
-3. Đặt URL hoặc ứng dụng, và mã PIN.
+3. Làm theo trình hướng dẫn mở ra ở lần chạy đầu: địa chỉ trang, mã PIN, khóa (khoảng một phút, làm được cả bằng điều khiển Android TV). Tablet cài bằng công cụ USB hay đăng ký với website thì không qua bước này.
 4. Bật chế độ kiosk.
 
 Khi triển khai thật, hãy dùng chế độ Device Owner:
@@ -96,7 +96,7 @@ Repo có remote `upstream` trỏ về bản gốc. Tiếng Việt nằm ở các
 git fetch upstream && git merge upstream/main
 ```
 
-Khi bản gốc thêm chuỗi mới, kiểm thử `LocalesParity` sẽ báo khóa còn thiếu trong `src/i18n/locales/vi.json`.
+Khi bản gốc thêm chuỗi mới, kiểm thử `LocalesParity` sẽ báo khóa còn thiếu trong `src/i18n/locales/vi.json`, và `AndroidSystemStrings` báo chuỗi Android còn thiếu trong `android/app/src/main/res/values-vi/strings.xml`.
 
 ## 📄 Giấy phép
 

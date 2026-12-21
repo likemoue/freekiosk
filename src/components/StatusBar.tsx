@@ -52,6 +52,7 @@ interface SystemInfo {
 }
 
 interface StatusBarProps {
+  navButtonSize?: number;
   showBattery?: boolean;
   showWifi?: boolean;
   showBluetooth?: boolean;
@@ -78,6 +79,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
   showTime = true,
   theme = 'dark',
   dashboardMode = false,
+  navButtonSize = 18,
   navCanGoBack = false,
   navCanGoForward = false,
   navTitle = '',
@@ -332,7 +334,15 @@ const StatusBar: React.FC<StatusBarProps> = ({
 
       {/* Line 2: Dashboard navigation */}
       {dashboardMode && (
-        <View style={[styles.navContainer, { backgroundColor: colors.barBackground }]}>
+        <View
+          style={[
+            styles.navContainer,
+            {
+              backgroundColor: colors.barBackground,
+              height: 10 + navButtonSize,
+            },
+          ]}
+        >
           <TouchableOpacity
             onPress={onNavBack}
             disabled={!showNavBar || !navCanGoBack}
@@ -340,9 +350,11 @@ const StatusBar: React.FC<StatusBarProps> = ({
           >
             <MaterialCommunityIcons
               name="arrow-left"
-              size={18}
+              size={navButtonSize}
               color={colors.icon}
-              style={{ opacity: (!showNavBar || !navCanGoBack) ? 0.3 : 1 }}
+              style={{
+                opacity: (!showNavBar || !navCanGoBack) ? 0.3 : 1,
+              }}
             />
           </TouchableOpacity>
 
@@ -353,15 +365,24 @@ const StatusBar: React.FC<StatusBarProps> = ({
           >
             <MaterialCommunityIcons
               name="arrow-right"
-              size={18}
+              size={navButtonSize}
               color={colors.icon}
-              style={{ opacity: (!showNavBar || !navCanGoForward) ? 0.3 : 1 }}
+              style={{
+                opacity: (!showNavBar || !navCanGoForward) ? 0.3 : 1,
+              }}
             />
           </TouchableOpacity>
 
           {showNavBar && (
-            <TouchableOpacity onPress={onNavRefresh} style={styles.navButton}>
-              <MaterialCommunityIcons name="refresh" size={18} color={colors.icon} />
+            <TouchableOpacity
+              onPress={onNavRefresh}
+              style={styles.navButton}
+            >
+              <MaterialCommunityIcons
+                name="refresh"
+                size={navButtonSize}
+                color={colors.icon}
+              />
             </TouchableOpacity>
           )}
 
@@ -372,14 +393,22 @@ const StatusBar: React.FC<StatusBarProps> = ({
           >
             <MaterialCommunityIcons
               name="home"
-              size={18}
+              size={navButtonSize}
               color={colors.icon}
-              style={{ opacity: !showNavBar ? 0.3 : 1 }}
+              style={{
+                opacity: !showNavBar ? 0.3 : 1,
+              }}
             />
           </TouchableOpacity>
 
           <Text
-            style={[styles.navTitle, { color: colors.text }]}
+            style={[
+              styles.navTitle,
+              {
+                color: colors.text,
+                fontSize: Math.round(10 + navButtonSize / 6),
+              },
+            ]}
             numberOfLines={1}
             ellipsizeMode="tail"
           >

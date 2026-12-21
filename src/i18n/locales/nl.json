@@ -80,7 +80,7 @@
       "mute": "Video's dempen",
       "muteHint": "Alle video's zonder geluid afspelen",
       "defaultDuration": "Standaardduur afbeelding (seconden)",
-      "defaultDurationHint": "Hoe lang elke afbeelding wordt getoond (1-3600 s). Per afbeelding aan te passen hierboven."
+      "defaultDurationHint": "Hoe lang elke afbeelding wordt getoond (1-3600 s), of 0 om haar zonder einde te laten staan, voor één afbeelding of een live MJPEG-stream. Per afbeelding kun je dit hierboven overschrijven."
     },
     "displayOptions": {
       "title": "Weergaveopties",
@@ -195,8 +195,8 @@
       "timeoutHint": "Tijd in seconden voordat wordt teruggekeerd naar de startpagina (5-3600)",
       "resetOnLoad": "Timer resetten bij laden van pagina",
       "resetOnLoadHint": "Start de inactiviteitstimer opnieuw wanneer er een nieuwe pagina in de WebView laadt",
-      "clearCache": "Cache wissen bij terugkeren",
-      "clearCacheHint": "Wis de WebView-cache bij het terugkeren naar de startpagina (volledig opnieuw laden)",
+      "clearCache": "Sessie resetten bij terugkeren",
+      "clearCacheHint": "Bij het terugkeren naar de startpagina worden cookies, cache en sitegegevens gewist, zodat de volgende persoon uitgelogd begint. Is de startpagina zelf gebruikt, dan wordt ook die gereset.",
       "scrollTop": "Naar boven scrollen op de startpagina",
       "scrollTopHint": "Soepel terug naar boven scrollen als je al op de startpagina bent",
       "info": "De timer wordt bij elke aanraking gereset.\nAls je al op de startpagina bent en naar boven scrollen is ingeschakeld, scrolt de pagina omhoog.\nUitgeschakeld tijdens URL-rotatie, de URL-planner en de schermbeveiliging."
@@ -238,7 +238,9 @@
       "positionXHint": "Horizontale positie: 0% (links) tot 100% (rechts)",
       "positionY": "Positie Y (%)",
       "positionYHint": "Verticale positie: 0% (boven) tot 100% (onder)",
-      "resetPosition": "Standaardpositie herstellen"
+      "resetPosition": "Standaardpositie herstellen",
+      "backKey": "Terug-toets gaat terug in de pagina",
+      "backKeyHint": "De Terug-toets (tv-afstandsbediening, knop of gebaar) gaat terug in de paginageschiedenis. Zo kan een pagina een dialoog sluiten met Terug. Uit: Terug doet niets op het kioskscherm."
     },
     "backgroundApps": {
       "title": "Apps op de achtergrond",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "Ontwaakopties",
       "wakeOnTouch": "Ontwaken bij aanraking",
       "wakeOnTouchHint": "Toestaan dat het scherm tijdelijk ontwaakt bij aanraking tijdens een ingestelde slaapperiode",
+      "wakeDuration": "Wakker blijven na aanraking (minuten)",
+      "wakeDurationHint": "Na een aanraking tijdens een slaapperiode blijft het scherm aan tot het zo lang niet is aangeraakt, en gaat dan weer slapen",
       "noWakeWarning": "Aanraking laat het scherm niet ontwaken tijdens slaapperiodes. Gebruik de ingestelde ontwaaktijd of de REST API om het scherm weer in te schakelen.",
       "howItWorksTitle": "Hoe het schermschema werkt",
       "howItWorksLine1": "• Het scherm wordt automatisch UIT geschakeld op de ingestelde slaaptijd",
@@ -436,6 +440,11 @@
       "pullToRefresh": "Omlaag trekken om te vernieuwen",
       "pullToRefreshHint": "Vanaf de bovenkant van de pagina omlaag trekken laadt de pagina opnieuw, zoals in een browser. Doet niets als de pagina of de lijst onder je vinger gescrold is."
     },
+    "webViewBackground": {
+      "title": "Paginaachtergrond",
+      "dark": "Zwarte paginaachtergrond",
+      "darkHint": "Toont zwart in plaats van wit achter de pagina terwijl die laadt of opnieuw wordt getekend, bijvoorbeeld wanneer het scherm gedraaid ontwaakt. Bedoeld voor pagina's die zelf een donkere achtergrond hebben."
+    },
     "userAgent": {
       "title": "User-Agent",
       "label": "Aangepaste User-Agent",
@@ -475,6 +484,8 @@
     }
   },
   "security": {
+    "webNfc": "NFC-tags lezen op webpagina’s",
+    "webNfcHint": "De ingestelde HTTPS-site mag vragen om NFC-tags en hun serienummers te lezen. Geef toestemming voor de huidige pagina of altijd voor deze site.",
     "lockMode": {
       "title": "Vergrendelmodus",
       "enable": "Vergrendelmodus inschakelen",
@@ -482,6 +493,7 @@
       "disabledWarning": "Als de vergrendelmodus is uitgeschakeld, kunnen gebruikers de app gewoon verlaten",
       "screenPinningInfo": "Schermvastzetten ingeschakeld: alleen 5 keer tikken + pincode om af te sluiten",
       "noDeviceOwnerWarning": "Zonder Device Owner kunnen gebruikers afsluiten via het gebaar Terug + Recente apps. Stel FreeKiosk in als Device Owner voor een volledige vergrendeling.",
+      "managedLockInfo": "Je apparaatbeheer (MDM) staat FreeKiosk toe dit apparaat te vergrendelen: Start, Recente apps en Terug zijn geblokkeerd, ook al is FreeKiosk geen Device Owner.",
       "externalAppNoOwnerError": "Device Owner vereist: de vergrendelmodus werkt in de modus Externe app niet zonder Device Owner-rechten.",
       "externalAppOwnerInfo": "Vergrendelmodus ingeschakeld: alleen 5 keer ergens op het scherm tikken + pincode om de externe app te verlaten",
       "blockPowerMenu": "Aan/uit-menu blokkeren",
@@ -499,7 +511,19 @@
       "allowHardwareScreenshotsHint": "De vergrendelmodus blokkeert de screenshotcombinatie Aan/uit + Volume omlaag voor iedereen die het apparaat gebruikt. Schakel dit in om haar weer toe te staan terwijl de vergrendelmodus aanstaat. Iedereen voor het apparaat kan dan het scherm vastleggen. Werkt vanaf de volgende keer dat de vergrendelmodus start.",
       "allowUsbDebugDialog": "USB-foutopsporingsmelding toestaan in vergrendelmodus",
       "allowUsbDebugDialogHint": "Als een nieuwe computer wordt aangesloten, vraagt Android op het apparaat \"USB-foutopsporing toestaan?\". De vergrendelmodus voorkomt dat deze melding verschijnt, waardoor een nieuwe computer niet geautoriseerd blijft totdat de vergrendelmodus wordt uitgeschakeld. Schakel dit in om de melding te laten verschijnen terwijl de vergrendelmodus aanstaat. Alleen met Device Owner. Werkt vanaf de volgende keer dat de vergrendelmodus start. Alleen getest op stock Android.",
-      "allowUsbDebugDialogWarning": "Zolang dit aanstaat, kan iedereen die een computer op het apparaat kan aansluiten de melding zien en op Toestaan tikken, waarmee die computer ADB-toegang krijgt. Ook andere schermen van de systeeminterface worden niet meer geblokkeerd. Schakel het uit als je klaar bent."
+      "allowUsbDebugDialogWarning": "Zolang dit aanstaat, kan iedereen die een computer op het apparaat kan aansluiten de melding zien en op Toestaan tikken, waarmee die computer ADB-toegang krijgt. Ook andere schermen van de systeeminterface worden niet meer geblokkeerd. Schakel het uit als je klaar bent.",
+      "allowNfcTags": "NFC-tags toestaan in vergrendelmodus",
+      "allowNfcTagsHint": "Android geeft een gescande NFC-tag via een scherm van de NFC-systeemservice door aan de bijbehorende app, en de vergrendelmodus blokkeert dat scherm: een tag die een app opent (bijvoorbeeld een Home Assistant-tag) doet dan niets. Zet dit aan om dat scherm door te laten. De app die de tag opent moet ook zijn toegestaan, als beheerde app. Geldt vanaf de volgende start van de vergrendelmodus.",
+      "allowNfcTagsWarning": "Zolang dit aanstaat, kan de NFC-systeemservice bij het scannen van een tag eigen schermen boven de kiosk tonen (bijvoorbeeld een lijst met apps of een Wi-Fi-verbindingsverzoek). Zet het alleen aan als je de tags en de toegang tot het apparaat beheert."
+    },
+    "volumeControl": {
+      "volumeControl": "Volumeregeling",
+      "volumeControlHint": "Kies hoe gebruikers het apparaatvolume kunnen aanpassen.",
+      "volumeNormal": "Normaal",
+      "volumeLocked": "Vergrendeld",
+      "volumeMinimum": "Minimumvolume",
+      "minimumVolume": "Minimumvolume (%)",
+      "minimumVolumeHint": "Gebruikers kunnen het volume niet onder dit percentage verlagen."
     },
     "autoLaunch": {
       "title": "Automatisch starten",
@@ -657,7 +681,9 @@
       "unknownError": "Onbekende fout",
       "leaveConfirmTitle": "Cloudbeheer verlaten",
       "leaveConfirmMessage": "Hiermee wordt het apparaat losgekoppeld van de cloud en worden alle FreeKiosk-instellingen gewist.\n\nDoorgaan?",
-      "unenroll": "Afmelden"
+      "unenroll": "Afmelden",
+      "whereIsCode": "Het registratietoken staat in je FreeKiosk Cloud-dashboard wanneer je een apparaat toevoegt. Nog geen account? Maak er een aan op cloud.freekiosk.app.",
+      "openCloud": "FreeKiosk Cloud openen"
     },
     "updates": {
       "title": "Updates",
@@ -684,6 +710,20 @@
       "empty": "Geen certificaten geaccepteerd",
       "expired": "Verlopen: ",
       "expires": "Verloopt: "
+    },
+    "trustedCertificates": {
+      "title": "Vertrouwde certificaten",
+      "hint": "Vertrouw het certificaat van een server vooraf via de SHA-256-vingerafdruk, bijvoorbeeld voor een tablet waar niemand de waarschuwing kan accepteren. Alleen een exacte overeenkomst wordt vertrouwd: elk ander zelfondertekend certificaat blijft om bevestiging vragen.",
+      "empty": "Geen vooraf vertrouwd certificaat",
+      "fingerprintLabel": "SHA-256-vingerafdruk",
+      "fingerprintHint": "Plak de uitvoer van: openssl x509 -noout -fingerprint -sha256 -in cert.pem. Je kunt hem ook kopiëren uit de certificaatwaarschuwing.",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "Naam (optioneel)",
+      "labelPlaceholder": "Home Assistant",
+      "add": "Dit certificaat vertrouwen",
+      "invalid": "Dit is geen SHA-256-vingerafdruk: die heeft 32 bytes, dus 64 hexadecimale tekens.",
+      "removeTitle": "Vertrouwd certificaat verwijderen",
+      "removeMessage": "Dit certificaat niet meer vertrouwen? De waarschuwing verschijnt opnieuw de volgende keer dat een pagina het gebruikt."
     },
     "accessibility": {
       "title": "Toegankelijkheidsservice",
@@ -739,6 +779,11 @@
       "never": "Nooit uitschakelen",
       "failed": "Schermtime-out kon niet worden gewijzigd: {{error}}",
       "keepScreenOnNote": "'Scherm aan houden' staat aan: het kioskscherm blijft aan, wat hier ook gekozen is. Deze tijd werkt zolang een andere app open is, of zodra die schakelaar uit staat (tabblad Scherm)."
+    },
+    "about": {
+      "title": "Over",
+      "rate": "FreeKiosk beoordelen op Google Play",
+      "contact": "Contact met support"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +848,14 @@
     "preview": "Voorbeeld",
     "cancel": "Annuleren",
     "update": "Bijwerken",
-    "add": "Toevoegen"
+    "add": "Toevoegen",
+    "navButtonSize": {
+      "title": "Grootte navigatieknoppen",
+      "small": "Klein",
+      "medium": "Gemiddeld",
+      "large": "Groot",
+      "xlarge": "Extra groot"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +868,12 @@
       "title": "Beheer je apparaten via FreeKiosk Cloud",
       "body": "Instellingen op afstand, opdrachten en overzicht van je vloot.",
       "connect": "Verbinden",
+      "dismiss": "Sluiten"
+    },
+    "supportBanner": {
+      "title": "Werkt er iets niet?",
+      "body": "Schrijf naar {{address}} en vertel wat er misging.",
+      "contact": "Schrijf ons",
       "dismiss": "Sluiten"
     },
     "backupRestore": {
@@ -1648,6 +1706,133 @@
       "4": "Do",
       "5": "Vr",
       "6": "Za"
+    }
+  },
+  "setup": {
+    "progress": "Stap {{current}} van {{total}}",
+    "back": "Terug",
+    "next": "Volgende",
+    "errorGeneric": "Er ging iets mis bij het opslaan. Probeer het opnieuw.",
+    "welcome": {
+      "title": "Welkom bij FreeKiosk",
+      "text": "Toon één webpagina op dit apparaat en houd bezoekers erop. Instellen duurt ongeveer een minuut.",
+      "start": "Deze tablet instellen",
+      "startTv": "Deze tv instellen",
+      "cloudConnect": "Verbinden met FreeKiosk Cloud",
+      "advanced": "Ik ken FreeKiosk: alle instellingen openen",
+      "cloudPin": "Nu geen pincode kiezen: zolang je er zelf geen instelt, is de pincode van de instellingen 1234."
+    },
+    "scan": {
+      "title": "QR-code scannen",
+      "text": "Hier werken twee soorten codes.",
+      "setupTitle": "Een instelcode van freekiosk.app",
+      "setupText": "Gemaakt op freekiosk.app/setup-qr/: de pagina om te tonen, de pincode en enkele instellingen, in één scan.",
+      "cloudTitle": "Een FreeKiosk Cloud-code",
+      "cloudText": "Staat in je FreeKiosk Cloud-dashboard wanneer je een apparaat toevoegt: dit apparaat komt bij je vloot.",
+      "open": "Camera openen",
+      "hint": "Richt de camera op een instelcode of een FreeKiosk Cloud-code",
+      "unknown": "Dit is geen FreeKiosk-instelcode en geen FreeKiosk Cloud-code."
+    },
+    "url": {
+      "title": "Welke pagina moet het tonen?",
+      "text": "Typ het adres van de pagina. Die opent op volledig scherm.",
+      "label": "Adres van de pagina",
+      "hint": "Bijvoorbeeld je dashboard of een webapp. Een lokale server kan ook: http://192.168.1.20:8123",
+      "errorEmpty": "Voer het adres van de pagina in.",
+      "errorInvalid": "Dit lijkt niet op een webadres. Probeer bijvoorbeeld https://example.com",
+      "errorBlocked": "Dit soort adres is niet toegestaan."
+    },
+    "page": {
+      "title": "Gebruikt je pagina de camera, microfoon of locatie?",
+      "text": "Zodra de kiosk draait, kan Android er niet meer om vragen. Vink aan wat je pagina nodig heeft en sta het nu toe.",
+      "camera": "Camera",
+      "cameraText": "Videobellen, badge- of barcodescan, foto's",
+      "microphone": "Microfoon",
+      "microphoneText": "Gesprekken, spraakinvoer",
+      "location": "Locatie",
+      "locationText": "Kaarten, de dichtstbijzijnde plek vinden",
+      "hint": "Niet zeker? Sla deze stap over: je kunt ze later toestaan in de Android-instellingen, Apps > FreeKiosk > Rechten.",
+      "allow": "Toestaan en doorgaan"
+    },
+    "pin": {
+      "titleChoose": "Kies je pincode",
+      "textChoose": "{{min}} tot {{max}} cijfers. Hiermee open je de instellingen weer: bewaar hem op een veilige plek.",
+      "titleConfirm": "Bevestig je pincode",
+      "textConfirm": "Typ dezelfde pincode nog een keer.",
+      "label": "Pincode",
+      "confirm": "Bevestigen",
+      "errorLength": "De pincode moet {{min}} tot {{max}} cijfers hebben.",
+      "errorMismatch": "De twee pincodes verschillen. Kies je pincode opnieuw.",
+      "errorSave": "De pincode kon niet op dit apparaat worden opgeslagen. Probeer het opnieuw."
+    },
+    "alive": {
+      "title": "Laat het draaien",
+      "text": "Twee dingen helpen de kiosk aan te blijven na een herstart of lange stilstand.",
+      "autoLaunchTitle": "FreeKiosk starten wanneer het apparaat herstart",
+      "autoLaunchText": "Aanbevolen: na een stroomstoring komt de pagina vanzelf terug.",
+      "batteryTitle": "Laat Android de app niet pauzeren",
+      "batteryText": "Sta FreeKiosk toe de batterijoptimalisatie te negeren, zodat de pagina blijft draaien.",
+      "batteryAllow": "Toestaan"
+    },
+    "lock": {
+      "title": "Het apparaat vergrendelen",
+      "text": "Een kiosk heeft alleen zin als bezoekers de pagina niet kunnen verlaten.",
+      "lockTitle": "Dit apparaat vergrendelen (aanbevolen)",
+      "lockText": "Android vraagt je één keer om te bevestigen. Om de pagina te verlaten gebruik je het geheime gebaar en je pincode.",
+      "lockTextOwner": "Volledige vergrendeling is beschikbaar op dit apparaat: bezoekers kunnen de pagina niet verlaten.",
+      "laterTitle": "Nu niet",
+      "laterText": "Je kunt het later vergrendelen in de instellingen, tabblad Beveiliging.",
+      "fullTitle": "Een volledige vergrendeling?",
+      "fullText": "De Device Owner-modus blokkeert ook de navigatiebalk en het aan/uit-menu. Daarvoor is eenmalig een computer nodig.",
+      "fullLink": "Lees de handleiding",
+      "tvTitle": "Een tv vergrendelen",
+      "tvText": "Een tv vergrendel je niet zoals een tablet. Om bezoekers op de pagina te houden heeft FreeKiosk de Device Owner-modus nodig, eenmalig in te stellen vanaf een computer. De kiosk werkt ook zonder, en je kunt het later toevoegen."
+    },
+    "ready": {
+      "title": "Je kiosk is klaar",
+      "text": "Bezoekers zien alleen de pagina. Zo kom je terug bij de instellingen.",
+      "settingsTitle": "De instellingen openen",
+      "tapStep": "Tik {{count}} keer snel op dezelfde plek, binnen {{seconds}} seconden.",
+      "pinStep": "Voer daarna je pincode in.",
+      "practiceHint": "Probeer het hier: tik {{count}} keer",
+      "practiceDone": "Dat is het gebaar",
+      "volume": "Je kunt ook 5 keer op Volume omhoog drukken.",
+      "tvBack": "Druk 5 keer achter elkaar op Terug en voer dan je pincode in.",
+      "pinningNote": "Android vraagt je de vergrendeling te bevestigen.",
+      "start": "De kiosk starten",
+      "openSettings": "Eerst de instellingen openen",
+      "bootTitle": "Starten bij opstarten heeft nog één toestemming nodig",
+      "bootText": "Zonder “Weergeven over andere apps” voorkomt Android dat FreeKiosk na een herstart start. Sta het toe en kom dan terug.",
+      "bootAllow": "Toestaan",
+      "cloudTitle": "Meerdere apparaten? Beheer ze allemaal vanuit FreeKiosk Cloud"
+    },
+    "qr": {
+      "title": "QR-code voor de configuratie",
+      "apply": "Deze configuratie gebruiken",
+      "on": "aan",
+      "off": "uit",
+      "secretsWarning": "Deze code bevat een pincode of een API-sleutel. Wie hem fotografeert, kent ze: bewaar hem uit het zicht.",
+      "pinMissing": "Deze code bevat geen pincode: je kiest er een op dit apparaat.",
+      "errorApiKeySave": "De API-sleutel kon niet worden opgeslagen. Probeer het opnieuw.",
+      "error": {
+        "notQr": "Dit is geen FreeKiosk-configuratie-QR-code.",
+        "version": "Deze QR-code is gemaakt voor een nieuwere versie van FreeKiosk. Werk de app bij en scan hem opnieuw.",
+        "expired": "Deze QR-code is verlopen. Maak een nieuwe op freekiosk.app/setup-qr/.",
+        "invalidUrl": "Het paginaadres in deze QR-code is ongeldig.",
+        "invalidField": "Deze QR-code bevat een waarde die FreeKiosk niet kan gebruiken ({{field}})."
+      },
+      "summary": {
+        "page": "Pagina: {{url}}",
+        "kiosk": "Apparaat vergrendelen: {{value}}",
+        "autoLaunch": "Starten bij opstarten: {{value}}",
+        "orientation": "Oriëntatie: {{value}}",
+        "brightness": "Helderheid: {{value}} %",
+        "statusBar": "Statusbalk: {{value}}",
+        "pin": "Pincode: in de code opgenomen",
+        "apiKey": "REST-API-sleutel: in de code opgenomen (de REST-API wordt ingeschakeld)",
+        "expires": "Geldig tot {{date}}",
+        "unused": "Niet gebruikt door deze app: {{list}}"
+      }
     }
   }
 }

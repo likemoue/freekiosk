@@ -254,6 +254,19 @@ class OverlayService : Service() {
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == "android.media.VOLUME_CHANGED_ACTION") {
+                try {
+                    val streamType = intent.getIntExtra(
+                        "android.media.EXTRA_VOLUME_STREAM_TYPE",
+                        AudioManager.STREAM_MUSIC
+                    )
+
+                    if (streamType == AudioManager.STREAM_MUSIC) {
+                        enforceMinimumVolume()
+                    }
+                } catch (e: Exception) {
+                    DebugLog.d("OverlayService", "Minimum volume enforcement failed: ${e.message}")
+                }
+
                 DebugLog.d("OverlayService", "Volume changed - updating status bar")
                 updateStatusBar()
             }
@@ -362,10 +375,10 @@ class OverlayService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Lớp phủ FreeKiosk",
+                getString(R.string.channel_overlay_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Dịch vụ lớp phủ cho chế độ ứng dụng ngoài"
+                description = getString(R.string.channel_overlay_description)
                 setShowBadge(false)
             }
             val notificationManager = getSystemService(NotificationManager::class.java)
@@ -375,7 +388,7 @@ class OverlayService : Service() {
         // Créer une notification minimale
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("FreeKiosk")
-            .setContentText("Chế độ ứng dụng ngoài đang bật")
+            .setContentText(getString(R.string.notification_overlay))
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -1536,6 +1549,34 @@ class OverlayService : Service() {
             android.util.Log.d("OverlayService", "Cached launcher packages: $cachedLauncherPackages")
         }
         return cachedLauncherPackages?.contains(pkg) == true
+    }
+    private fun enforceMinimumVolume() {
+        val mode = VolumePolicy.readAsyncStorageValue(
+            this,
+            "@kiosk_volume_control_mode",
+            "normal"
+        )
+        if (mode != "minimum") return
+
+        val minimumPercent = VolumePolicy.readAsyncStorageValue(
+            this,
+            "@kiosk_volume_minimum_percent",
+            "20"
+        ).toIntOrNull()?.coerceIn(0, 100) ?: 20
+
+        try {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val minimumRaw = VolumePolicy.minimumRawVolume(maxVolume, minimumPercent)
+
+            if (currentVolume < minimumRaw) {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, minimumRaw, 0)
+                DebugLog.d("OverlayService", "Restored minimum media volume: $minimumRaw")
+            }
+        } catch (e: Exception) {
+            DebugLog.d("OverlayService", "Could not enforce minimum volume: ${e.message}")
+        }
     }
 
     /**
