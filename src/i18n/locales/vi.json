@@ -80,7 +80,7 @@
       "mute": "Tắt tiếng video",
       "muteHint": "Phát tất cả video không có âm thanh",
       "defaultDuration": "Thời gian hiển thị hình ảnh mặc định (giây)",
-      "defaultDurationHint": "Thời gian hiển thị mỗi hình ảnh (1-3600 giây). Có thể đặt riêng cho từng hình ảnh ở phía trên."
+      "defaultDurationHint": "Thời gian hiển thị mỗi hình ảnh (1-3600 giây), hoặc 0 để giữ ảnh trên màn hình không giới hạn, dành cho một ảnh duy nhất hoặc luồng MJPEG trực tiếp. Có thể đặt riêng cho từng hình ảnh ở phía trên."
     },
     "displayOptions": {
       "title": "Tùy chọn hiển thị",
@@ -195,8 +195,8 @@
       "timeoutHint": "Số giây chờ trước khi quay về trang bắt đầu (5-3600)",
       "resetOnLoad": "Đặt lại bộ đếm khi tải trang",
       "resetOnLoadHint": "Đếm lại thời gian không hoạt động từ đầu khi có trang mới được tải trong WebView",
-      "clearCache": "Xóa bộ nhớ đệm khi quay về",
-      "clearCacheHint": "Xóa bộ nhớ đệm của WebView khi quay về trang bắt đầu (tải lại hoàn toàn)",
+      "clearCache": "Đặt lại phiên khi quay về",
+      "clearCacheHint": "Khi quay về trang bắt đầu, xóa cookie, bộ nhớ đệm và dữ liệu trang web để người tiếp theo bắt đầu ở trạng thái chưa đăng nhập. Nếu chính trang bắt đầu đã được dùng, trang đó cũng được đặt lại.",
       "scrollTop": "Cuộn lên đầu ở trang bắt đầu",
       "scrollTopHint": "Cuộn mượt lên đầu trang khi đang ở trang bắt đầu",
       "info": "Bộ đếm được đặt lại sau mỗi thao tác chạm.\nNếu đang ở trang bắt đầu và đã bật cuộn lên đầu trang, trang sẽ cuộn lên.\nBị tắt khi đang dùng xoay vòng URL, lập lịch URL và bảo vệ màn hình."
@@ -238,7 +238,9 @@
       "positionXHint": "Vị trí ngang: 0% (trái) đến 100% (phải)",
       "positionY": "Vị trí Y (%)",
       "positionYHint": "Vị trí dọc: 0% (trên) đến 100% (dưới)",
-      "resetPosition": "Đặt lại về vị trí mặc định"
+      "resetPosition": "Đặt lại về vị trí mặc định",
+      "backKey": "Nút Quay lại lùi về trang trước",
+      "backKeyHint": "Nút Quay lại (trên điều khiển TV, nút bấm hay cử chỉ) lùi một bước trong lịch sử của trang, nhờ đó trang có thể đóng hộp thoại khi bấm Quay lại. Khi tắt: nút Quay lại không làm gì trên màn hình kiosk."
     },
     "backgroundApps": {
       "title": "Ứng dụng chạy nền",
@@ -378,6 +380,8 @@
       "wakeOptionsTitle": "Tùy chọn đánh thức",
       "wakeOnTouch": "Đánh thức khi chạm",
       "wakeOnTouchHint": "Cho phép chạm để tạm thời đánh thức màn hình trong thời gian ngủ theo lịch",
+      "wakeDuration": "Giữ sáng sau khi chạm (phút)",
+      "wakeDurationHint": "Sau khi một lần chạm đánh thức màn hình trong thời gian ngủ, màn hình sáng cho tới khi không ai chạm vào trong khoảng thời gian này, rồi ngủ lại",
       "noWakeWarning": "Chạm sẽ không đánh thức được màn hình trong thời gian ngủ. Dùng giờ đánh thức theo lịch hoặc REST API để bật lại màn hình.",
       "howItWorksTitle": "Cách lịch ngủ màn hình hoạt động",
       "howItWorksLine1": "• Màn hình tự động TẮT vào giờ ngủ đã hẹn",
@@ -436,6 +440,11 @@
       "pullToRefresh": "Kéo xuống để tải lại",
       "pullToRefreshHint": "Kéo từ đầu trang xuống để tải lại trang, như trên trình duyệt. Không có tác dụng khi trang hoặc danh sách dưới ngón tay đang được cuộn."
     },
+    "webViewBackground": {
+      "title": "Nền trang",
+      "dark": "Nền trang màu đen",
+      "darkHint": "Hiện màu đen thay cho màu trắng phía sau trang trong lúc trang đang tải hoặc vẽ lại, chẳng hạn khi màn hình bật lại ở hướng xoay khác. Dành cho những trang tự có nền tối."
+    },
     "userAgent": {
       "title": "User-Agent",
       "label": "User-Agent tùy chỉnh",
@@ -475,6 +484,8 @@
     }
   },
   "security": {
+    "webNfc": "Đọc thẻ NFC trên trang web",
+    "webNfcHint": "Cho phép trang HTTPS đã cấu hình xin đọc thẻ NFC và số sê-ri của thẻ. Chọn cho phép với trang hiện tại hoặc luôn cho phép trang web này.",
     "lockMode": {
       "title": "Chế độ khóa",
       "enable": "Bật chế độ khóa",
@@ -482,6 +493,7 @@
       "disabledWarning": "Khi tắt chế độ khóa, người dùng có thể thoát khỏi ứng dụng bình thường",
       "screenPinningInfo": "Đã bật ghim màn hình: chỉ có thể thoát bằng cử chỉ chạm 5 lần + mã PIN",
       "noDeviceOwnerWarning": "Nếu không có Device Owner, người dùng có thể thoát bằng cử chỉ Quay lại + Ứng dụng gần đây. Hãy đặt FreeKiosk làm Device Owner để khóa chặt hoàn toàn.",
+      "managedLockInfo": "Phần mềm quản lý thiết bị (MDM) của bạn cho phép FreeKiosk khóa thiết bị này: Home, Ứng dụng gần đây và Quay lại bị chặn dù FreeKiosk không phải Device Owner.",
       "externalAppNoOwnerError": "Cần có Device Owner: chế độ khóa sẽ không hoạt động ở chế độ ứng dụng ngoài nếu thiếu quyền Device Owner.",
       "externalAppOwnerInfo": "Đã bật chế độ khóa: chỉ có thể thoát khỏi ứng dụng ngoài bằng cách chạm 5 lần ở bất kỳ đâu trên màn hình + mã PIN",
       "blockPowerMenu": "Chặn menu nguồn",
@@ -499,7 +511,19 @@
       "allowHardwareScreenshotsHint": "Chế độ khóa chặn tổ hợp phím chụp màn hình Nguồn+Giảm âm lượng đối với tất cả người dùng thiết bị. Bật tùy chọn này để cho phép lại khi chế độ khóa đang bật. Khi đó bất kỳ ai ở trước thiết bị đều có thể chụp màn hình. Có hiệu lực vào lần khởi động chế độ khóa tiếp theo.",
       "allowUsbDebugDialog": "Cho phép hiển thị lời nhắc gỡ lỗi USB trong chế độ khóa",
       "allowUsbDebugDialogHint": "Khi cắm một máy tính mới, Android sẽ hỏi trên thiết bị \"Cho phép gỡ lỗi USB?\". Chế độ khóa không cho lời nhắc này xuất hiện, nên máy tính mới vẫn chưa được ủy quyền cho đến khi tắt chế độ khóa. Bật tùy chọn này để lời nhắc xuất hiện khi chế độ khóa đang bật. Chỉ dành cho Device Owner. Có hiệu lực vào lần khởi động chế độ khóa tiếp theo. Chỉ được kiểm tra trên Android nguyên bản.",
-      "allowUsbDebugDialogWarning": "Khi tùy chọn này đang bật, bất kỳ ai có thể cắm máy tính vào thiết bị đều thấy được lời nhắc và chạm Cho phép, từ đó cấp cho máy tính đó quyền truy cập ADB. Các màn hình khác của giao diện hệ thống cũng không còn bị chặn. Hãy tắt tùy chọn này khi dùng xong."
+      "allowUsbDebugDialogWarning": "Khi tùy chọn này đang bật, bất kỳ ai có thể cắm máy tính vào thiết bị đều thấy được lời nhắc và chạm Cho phép, từ đó cấp cho máy tính đó quyền truy cập ADB. Các màn hình khác của giao diện hệ thống cũng không còn bị chặn. Hãy tắt tùy chọn này khi dùng xong.",
+      "allowNfcTags": "Cho phép thẻ NFC trong chế độ khóa",
+      "allowNfcTagsHint": "Android chuyển thẻ NFC vừa quét tới ứng dụng của thẻ qua một màn hình của dịch vụ NFC hệ thống, và chế độ khóa chặn màn hình này: thẻ dùng để mở ứng dụng (ví dụ thẻ Home Assistant) khi đó không làm gì cả. Bật tùy chọn này để cho màn hình đó đi qua. Ứng dụng mà thẻ mở cũng phải được cho phép, dưới dạng ứng dụng được quản lý. Có hiệu lực từ lần bật chế độ khóa tiếp theo.",
+      "allowNfcTagsWarning": "Khi tùy chọn này bật, dịch vụ NFC của hệ thống có thể hiện màn hình riêng của nó đè lên kiosk khi có thẻ được quét (ví dụ danh sách ứng dụng hoặc yêu cầu kết nối Wi-Fi). Chỉ bật khi bạn kiểm soát được các thẻ và những ai có thể tới gần thiết bị."
+    },
+    "volumeControl": {
+      "volumeControl": "Điều chỉnh âm lượng",
+      "volumeControlHint": "Chọn cách người dùng được chỉnh âm lượng của thiết bị.",
+      "volumeNormal": "Bình thường",
+      "volumeLocked": "Khóa",
+      "volumeMinimum": "Âm lượng tối thiểu",
+      "minimumVolume": "Âm lượng tối thiểu (%)",
+      "minimumVolumeHint": "Người dùng không thể giảm âm lượng xuống dưới mức phần trăm này."
     },
     "autoLaunch": {
       "title": "Tự động khởi chạy",
@@ -657,7 +681,9 @@
       "unknownError": "Lỗi không xác định",
       "leaveConfirmTitle": "Rời khỏi quản lý Cloud",
       "leaveConfirmMessage": "Thao tác này sẽ ngắt kết nối thiết bị khỏi Cloud và xóa sạch toàn bộ cài đặt FreeKiosk.\n\nTiếp tục?",
-      "unenroll": "Hủy đăng ký"
+      "unenroll": "Hủy đăng ký",
+      "whereIsCode": "Mã đăng ký hiện trên website quản lý khi bạn bấm Thêm thiết bị ở trang Thiết bị.",
+      "openCloud": "Mở website quản lý"
     },
     "updates": {
       "title": "Cập nhật",
@@ -684,6 +710,20 @@
       "empty": "Chưa chấp nhận chứng chỉ nào",
       "expired": "Đã hết hạn: ",
       "expires": "Hết hạn: "
+    },
+    "trustedCertificates": {
+      "title": "Chứng chỉ tin cậy",
+      "hint": "Tin cậy trước chứng chỉ của một máy chủ theo dấu vân tay SHA-256, ví dụ cho máy tính bảng không có ai đứng trước để chấp nhận cảnh báo. Chỉ chứng chỉ khớp chính xác mới được tin cậy: mọi chứng chỉ tự ký khác vẫn hỏi như cũ.",
+      "empty": "Chưa có chứng chỉ nào được tin cậy trước",
+      "fingerprintLabel": "Dấu vân tay SHA-256",
+      "fingerprintHint": "Dán kết quả của lệnh: openssl x509 -noout -fingerprint -sha256 -in cert.pem. Bạn cũng có thể sao chép từ cảnh báo chứng chỉ.",
+      "fingerprintPlaceholder": "AB:CD:EF:...",
+      "labelLabel": "Tên (tùy chọn)",
+      "labelPlaceholder": "Home Assistant",
+      "add": "Tin cậy chứng chỉ này",
+      "invalid": "Đây không phải dấu vân tay SHA-256: dấu vân tay này dài 32 byte, tức 64 ký tự thập lục phân.",
+      "removeTitle": "Bỏ chứng chỉ tin cậy",
+      "removeMessage": "Thôi tin cậy chứng chỉ này? Cảnh báo sẽ hiện lại vào lần tới một trang dùng chứng chỉ đó."
     },
     "accessibility": {
       "title": "Dịch vụ trợ năng",
@@ -739,6 +779,11 @@
       "never": "Không tự tắt",
       "failed": "Không đổi được thời gian sáng màn hình: {{error}}",
       "keepScreenOnNote": "Đang bật “Giữ màn hình luôn bật”: màn hình kiosk luôn sáng dù chọn gì ở đây. Thời gian này chỉ có tác dụng khi ứng dụng khác đang mở, hoặc sau khi tắt công tắc đó (tab Hiển thị)."
+    },
+    "about": {
+      "title": "Giới thiệu",
+      "rate": "Đánh giá FreeKiosk trên Google Play",
+      "contact": "Liên hệ hỗ trợ"
     },
     "versionFooter": "FreeKiosk v{{version}}"
   },
@@ -803,7 +848,14 @@
     "preview": "Xem trước",
     "cancel": "Hủy",
     "update": "Cập nhật",
-    "add": "Thêm"
+    "add": "Thêm",
+    "navButtonSize": {
+      "title": "Cỡ nút điều hướng",
+      "small": "Nhỏ",
+      "medium": "Vừa",
+      "large": "Lớn",
+      "xlarge": "Rất lớn"
+    }
   },
   "components": {
     "sessionReset": {
@@ -816,6 +868,12 @@
       "title": "Quản lý thiết bị từ xa",
       "body": "Kết nối với trang quản lý để cài đặt từ xa, gửi lệnh và theo dõi toàn bộ thiết bị.",
       "connect": "Kết nối",
+      "dismiss": "Đóng"
+    },
+    "supportBanner": {
+      "title": "Có điều gì chưa ổn?",
+      "body": "Hãy viết tới {{address}} và cho chúng tôi biết điều gì không ổn.",
+      "contact": "Viết cho chúng tôi",
       "dismiss": "Đóng"
     },
     "backupRestore": {
@@ -1648,6 +1706,133 @@
       "4": "T5",
       "5": "T6",
       "6": "T7"
+    }
+  },
+  "setup": {
+    "progress": "Bước {{current}}/{{total}}",
+    "back": "Quay lại",
+    "next": "Tiếp",
+    "errorGeneric": "Đã xảy ra lỗi khi lưu. Vui lòng thử lại.",
+    "welcome": {
+      "title": "Chào mừng đến với FreeKiosk",
+      "text": "Hiển thị một trang web trên thiết bị này và giữ người dùng ở lại trang đó. Thiết lập mất khoảng một phút.",
+      "start": "Thiết lập máy tính bảng này",
+      "startTv": "Thiết lập TV này",
+      "cloudConnect": "Kết nối với website quản lý",
+      "advanced": "Tôi đã biết FreeKiosk: mở toàn bộ cài đặt",
+      "cloudPin": "Chưa cần chọn mã PIN lúc này: cho tới khi bạn đặt mã của mình, mã PIN vào cài đặt là 1234."
+    },
+    "scan": {
+      "title": "Quét mã QR",
+      "text": "Ở đây quét được hai loại mã.",
+      "setupTitle": "Mã thiết lập từ freekiosk.app",
+      "setupText": "Tạo trên freekiosk.app/setup-qr/: trang cần hiển thị, mã PIN và một vài cài đặt, chỉ trong một lần quét.",
+      "cloudTitle": "Mã đăng ký của website quản lý",
+      "cloudText": "Hiện trên website quản lý khi bạn thêm thiết bị: thiết bị này sẽ được đăng ký vào website.",
+      "open": "Mở camera",
+      "hint": "Hướng camera vào mã thiết lập hoặc mã đăng ký của website quản lý",
+      "unknown": "Đây không phải mã thiết lập FreeKiosk, cũng không phải mã đăng ký của website quản lý."
+    },
+    "url": {
+      "title": "Hiển thị trang nào?",
+      "text": "Nhập địa chỉ của trang. Trang sẽ mở toàn màn hình.",
+      "label": "Địa chỉ trang",
+      "hint": "Ví dụ bảng điều khiển hoặc ứng dụng web của bạn. Máy chủ nội bộ cũng được: http://192.168.1.20:8123",
+      "errorEmpty": "Nhập địa chỉ của trang.",
+      "errorInvalid": "Đây có vẻ không phải địa chỉ web. Hãy thử dạng https://example.com",
+      "errorBlocked": "Không cho phép loại địa chỉ này."
+    },
+    "page": {
+      "title": "Trang của bạn có dùng camera, micrô hoặc vị trí không?",
+      "text": "Khi kiosk đã chạy, Android không thể hỏi xin các quyền này nữa. Hãy đánh dấu những gì trang cần và cho phép ngay bây giờ.",
+      "camera": "Camera",
+      "cameraText": "Gọi video, quét thẻ hoặc mã vạch, chụp ảnh",
+      "microphone": "Micrô",
+      "microphoneText": "Gọi điện, nhập bằng giọng nói",
+      "location": "Vị trí",
+      "locationText": "Bản đồ, tìm địa điểm gần nhất",
+      "hint": "Chưa chắc? Hãy bỏ qua bước này: bạn có thể cho phép sau trong cài đặt Android, Ứng dụng > FreeKiosk > Quyền.",
+      "allow": "Cho phép và tiếp tục"
+    },
+    "pin": {
+      "titleChoose": "Chọn mã PIN",
+      "textChoose": "Từ {{min}} đến {{max}} chữ số. Mã này dùng để mở lại phần cài đặt: hãy cất giữ ở nơi an toàn.",
+      "titleConfirm": "Xác nhận mã PIN",
+      "textConfirm": "Nhập lại mã PIN đó một lần nữa.",
+      "label": "Mã PIN",
+      "confirm": "Xác nhận",
+      "errorLength": "Mã PIN phải có từ {{min}} đến {{max}} chữ số.",
+      "errorMismatch": "Hai mã PIN không khớp. Hãy chọn lại mã PIN.",
+      "errorSave": "Không lưu được mã PIN trên thiết bị này. Hãy thử lại."
+    },
+    "alive": {
+      "title": "Giữ cho kiosk luôn chạy",
+      "text": "Hai điều sau giúp kiosk vẫn chạy sau khi khởi động lại hoặc sau thời gian dài không dùng.",
+      "autoLaunchTitle": "Mở FreeKiosk khi thiết bị khởi động lại",
+      "autoLaunchText": "Nên bật: sau khi mất điện, trang tự hiện lại.",
+      "batteryTitle": "Không để Android tạm dừng ứng dụng",
+      "batteryText": "Cho phép FreeKiosk bỏ qua tối ưu hóa pin để trang luôn chạy.",
+      "batteryAllow": "Cho phép"
+    },
+    "lock": {
+      "title": "Khóa thiết bị",
+      "text": "Kiosk chỉ có ích khi người dùng không thể rời khỏi trang.",
+      "lockTitle": "Khóa thiết bị này (nên dùng)",
+      "lockText": "Android sẽ hỏi xác nhận một lần: chạm vào Đã hiểu. Để rời khỏi trang, bạn dùng thao tác bí mật và mã PIN của mình.",
+      "lockTextOwner": "Thiết bị này khóa được hoàn toàn: người dùng không thể rời khỏi trang.",
+      "laterTitle": "Để sau",
+      "laterText": "Bạn có thể khóa sau trong cài đặt, tab Bảo mật.",
+      "fullTitle": "Muốn khóa hoàn toàn?",
+      "fullText": "Chế độ Device Owner chặn thêm thanh điều hướng và menu nguồn. Cần dùng máy tính một lần.",
+      "fullLink": "Đọc hướng dẫn",
+      "tvTitle": "Khóa TV",
+      "tvText": "TV không khóa được theo cách của máy tính bảng. Để giữ người xem ở lại trang, FreeKiosk cần chế độ Device Owner, đặt một lần từ máy tính. Kiosk vẫn chạy khi không có chế độ này, và bạn có thể thêm sau."
+    },
+    "ready": {
+      "title": "Kiosk đã sẵn sàng",
+      "text": "Người dùng chỉ thấy trang. Đây là cách bạn quay lại phần cài đặt.",
+      "settingsTitle": "Mở cài đặt",
+      "tapStep": "Chạm nhanh {{count}} lần vào cùng một chỗ, trong vòng {{seconds}} giây.",
+      "pinStep": "Sau đó nhập mã PIN.",
+      "practiceHint": "Thử ngay tại đây: chạm {{count}} lần",
+      "practiceDone": "Đúng thao tác rồi",
+      "volume": "Bạn cũng có thể nhấn nút Tăng âm lượng 5 lần.",
+      "tvBack": "Nhấn Quay lại 5 lần liên tiếp, rồi nhập mã PIN.",
+      "pinningNote": "Android sẽ hỏi xác nhận việc khóa: chạm vào Đã hiểu.",
+      "start": "Bắt đầu kiosk",
+      "openSettings": "Mở cài đặt trước",
+      "bootTitle": "Tự chạy khi khởi động cần thêm một quyền",
+      "bootText": "Nếu không có quyền “Hiển thị trên ứng dụng khác”, Android sẽ chặn FreeKiosk tự chạy sau khi khởi động lại. Hãy cho phép, rồi quay lại đây.",
+      "bootAllow": "Cho phép",
+      "cloudTitle": "Có nhiều thiết bị? Quản lý tất cả từ website quản lý"
+    },
+    "qr": {
+      "title": "Mã QR thiết lập",
+      "apply": "Dùng thiết lập này",
+      "on": "bật",
+      "off": "tắt",
+      "secretsWarning": "Mã này chứa mã PIN hoặc khóa API. Ai chụp được mã cũng sẽ biết chúng: hãy để mã khuất tầm nhìn.",
+      "pinMissing": "Mã này không có mã PIN: bạn sẽ chọn mã PIN trên thiết bị này.",
+      "errorApiKeySave": "Không lưu được khóa API. Vui lòng thử lại.",
+      "error": {
+        "notQr": "Đây không phải mã QR thiết lập FreeKiosk.",
+        "version": "Mã QR này dành cho phiên bản FreeKiosk mới hơn. Hãy cập nhật ứng dụng rồi quét lại.",
+        "expired": "Mã QR này đã hết hạn. Hãy tạo mã mới trên freekiosk.app/setup-qr/.",
+        "invalidUrl": "Địa chỉ trang trong mã QR này không hợp lệ.",
+        "invalidField": "Mã QR này chứa một giá trị FreeKiosk không dùng được ({{field}})."
+      },
+      "summary": {
+        "page": "Trang: {{url}}",
+        "kiosk": "Khóa thiết bị: {{value}}",
+        "autoLaunch": "Tự chạy khi khởi động: {{value}}",
+        "orientation": "Hướng màn hình: {{value}}",
+        "brightness": "Độ sáng: {{value}} %",
+        "statusBar": "Thanh trạng thái: {{value}}",
+        "pin": "Mã PIN: có trong mã QR",
+        "apiKey": "Khóa REST API: có trong mã QR (REST API sẽ được bật)",
+        "expires": "Hiệu lực đến {{date}}",
+        "unused": "Ứng dụng này không dùng: {{list}}"
+      }
     }
   }
 }

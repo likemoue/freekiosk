@@ -572,7 +572,8 @@
       "infoButtonMode": "設定を開くには、戻るボタン（{{position}}）を {{count}} 回タップします",
       "infoAnywhereMode": "設定を開くには、{{timeout}}以内に画面上のどこかを {{count}} 回タップします",
       "infoCornerMode": "設定を開くには、3 秒以内に、左上の隅を 2 回、続いて右下の隅を 2 回タップします",
-      "pinRequired": "（PIN が必要）"
+      "pinRequired": "（PIN が必要）",
+      "kioskScreenOnly": "キオスク画面でのみ機能します。アプリを開いている間は、画面のタップ、固定ボタン、音量ボタンのいずれでも設定を開けません。先にキオスク画面に戻ってください。"
     },
     "touchBlocking": {
       "title": "タッチのブロック",
@@ -635,7 +636,11 @@
       "brightnessHint": "PIN 入力画面に明るさのボタンを表示します。タップするとスライダーが開きます。",
       "rotationLock": "ロック画面の回転ロック",
       "rotationLockHintAvailable": "PIN 入力画面に、回転ロックの切り替えを表示します。",
-      "rotationLockHintUnavailable": "Android がこのアプリによるシステムの回転設定の変更を許可していないため、この端末では利用できません。"
+      "rotationLockHintUnavailable": "Android がこのアプリによるシステムの回転設定の変更を許可していないため、この端末では利用できません。",
+      "clearData": "アプリのデータ消去ボタン",
+      "clearDataHint": "PIN 入力画面に「データを消去」ボタンを表示します。端末の前にいる人なら誰でも、PIN なしでキオスク画面のアプリを選び、そのデータ（ログイン情報、ファイル、設定）を消去できます。アプリはインストールされたままです。",
+      "clearDataHintUnavailable": "Device Owner モードと Android 9 以降が必要です。",
+      "clearDataWarning": "PIN の入力は求められません。端末の前にいる人なら誰でも、キオスクのアプリからすべてのユーザーをログアウトさせ、アプリが保存したデータを消去できます。"
     },
     "returnInfo": {
       "tvExternal": "• 他のアプリが前面にある間は使用できません。リモコンでは戻れないため、FreeKiosk Cloud、MQTT、REST API、adb を使用してください",
@@ -696,7 +701,8 @@
       "checkForUpdates": "アップデートを確認",
       "downloadInstall": "ダウンロードしてインストール",
       "hintOwner": "Device Owner モード：GitHub から手動でアップデートします。",
-      "hintNonOwner": "GitHub からアップデートをダウンロードしてインストールします。"
+      "hintNonOwner": "GitHub からアップデートをダウンロードしてインストールします。",
+      "hintManaged": "このタブレットは、管理ウェブサイトからアップデートを受け取ります。新しい APK をそちらにアップロードしてから、ここで確認してください。"
     },
     "certificates": {
       "title": "承認済みの SSL 証明書",
@@ -760,6 +766,19 @@
       "resetSettings": "すべての設定をリセット",
       "removeDeviceOwner": "Device Owner を解除",
       "exitKioskMode": "キオスクモードを終了"
+    },
+    "screenTimeout": {
+      "title": "画面消灯までの時間",
+      "hint": "タッチ操作がないときに、画面が消灯するまでの時間です。他のアプリを開いている間も適用されます。変更はすぐに反映されます。",
+      "s30": "30 秒",
+      "m1": "1 分",
+      "m2": "2 分",
+      "m5": "5 分",
+      "m10": "10 分",
+      "m30": "30 分",
+      "never": "消灯しない",
+      "failed": "画面消灯までの時間を変更できませんでした：{{error}}",
+      "keepScreenOnNote": "「画面をオンのままにする」がオンのため、ここでの選択にかかわらず、キオスク画面はオンのままです。この時間が適用されるのは、他のアプリを開いている間か、そのスイッチ（「表示」タブ）をオフにした後です。"
     },
     "about": {
       "title": "このアプリについて",
@@ -1079,6 +1098,7 @@
       "lightOn": "ライトをオン",
       "brightness": "明るさ",
       "rotate": "回転",
+      "clearData": "データを消去",
       "emergency": "緊急通報"
     },
     "apiSettings": {
@@ -1332,7 +1352,8 @@
       "testModeText": "Android の戻るボタンで、FreeKiosk に戻れます。",
       "returnToApp": "アプリに戻る",
       "settings": "設定",
-      "hint": "ヒント：外部アプリの表示中に、非表示のボタンを 5 回タップするとここに戻れます（位置は変更できます）"
+      "hint": "ヒント：外部アプリの表示中に、非表示のボタンを 5 回タップするとここに戻れます（位置は変更できます）",
+      "noApps": "ホーム画面にはまだアプリがありません"
     },
     "permissionWizard": {
       "setupPermissions": "権限を設定",
@@ -1407,6 +1428,23 @@
       "noOutputsFound": "選択できる出力先が見つかりません",
       "unmute": "ミュート解除",
       "mute": "ミュート"
+    },
+    "clearAppDataDialog": {
+      "title": "アプリのデータを消去",
+      "hint": "リセットするアプリを選んでください。ログイン情報、ファイル、設定は削除されますが、アプリは端末に残ります。",
+      "noApps": "キオスク画面にアプリがありません。",
+      "cancel": "キャンセル",
+      "clear": "データを消去",
+      "confirmTitle": "アプリのデータを消去しますか？",
+      "confirmMessage": "{{apps}} が保存したデータは、ログイン情報も含めてすべて削除されます。この操作は元に戻せません。",
+      "confirm": "消去",
+      "doneTitle": "データを消去しました",
+      "errorTitle": "データを消去できませんでした",
+      "cleared": "{{apps}} のデータを消去しました。",
+      "failed": "{{apps}} のデータを消去できませんでした。",
+      "missing": "{{apps}} はこの端末にありません。",
+      "permissionsLost": "Android が {{apps}} の一部の権限を元に戻しませんでした。管理者がもう一度許可する必要があります。",
+      "genericError": "エラーが発生しました。もう一度お試しください。"
     },
     "qrScannerModal": {
       "cancel": "キャンセル",
@@ -1520,7 +1558,11 @@
       "upToDateTitle": "最新の状態です",
       "upToDateMessage": "最新のバージョン（{{version}}）を使用しています",
       "checkUpdateFailed": "アップデートを確認できません：{{error}}",
+      "noReleasesTitle": "リリースが公開されていません",
+      "noReleasesMessage": "このビルドの GitHub リポジトリでは、まだバージョンが公開されていないため、ダウンロードできるものがありません。現在のバージョンは {{version}} です。\n\n管理ウェブサイトに登録されたタブレットは、そのウェブサイトからアップデートを受け取ります。",
       "downloadUrlUnavailable": "ダウンロード URL を利用できません。",
+      "installingFromServer": "アップデートをダウンロードしてインストールしています。完了すると、アプリが自動で再起動します。",
+      "installNeedsDeviceOwner": "管理ウェブサイトからアップデートをインストールできるのは、Device Owner だけです。代わりに、USB 経由でバージョン {{version}} をインストールしてください。",
       "permissionRequiredTitle": "権限が必要です",
       "permissionRequiredMessage": "アップデートをインストールするには、FreeKiosk に権限が必要です。\n\n次の画面で「このアプリからのインストールを許可」を有効にしてから戻って、もう一度アップデートをお試しください。",
       "settingsUnavailableTitle": "設定を利用できません",
@@ -1538,7 +1580,6 @@
       "invalidPackageFormat": "パッケージ名の形式が正しくありません（例：com.example.app）",
       "appNotInstalled": "アプリがインストールされていません：{{package}}",
       "unableToVerifyApp": "アプリを確認できません：{{error}}",
-      "multiAppNeedsHomeScreen": "マルチアプリモードでは、「ホーム画面に表示」が有効なアプリが 1 つ以上必要です",
       "securityErrorTitle": "セキュリティエラー",
       "urlNotAllowed": "この種類の URL は使用できません。http://、https://、または file:// を使用してください",
       "urlUpdatedTitle": "URL を更新しました",
@@ -1622,6 +1663,49 @@
       "downloadStalledMessage": "90 秒間、アップデートが何もダウンロードされなかったため、停止しました。ネットワーク接続を確認して、もう一度お試しください。",
       "installFailedTitle": "アップデートがインストールされませんでした",
       "installFailedMessage": "アップデートはダウンロードされましたが、Android がインストールを拒否しました：{{message}}"
+    }
+  },
+  "system": {
+    "dateInvalid": "日付が正しくありません",
+    "dateBeforeStart": "日付は開始日より前にできません",
+    "timeInvalid": "時刻の形式が正しくありません（HH:MM で入力してください）",
+    "daysNone": "曜日なし",
+    "daysEvery": "毎日",
+    "daysWeekdays": "平日",
+    "daysWeekends": "週末",
+    "regionNew": "新しい領域",
+    "regionNameRequired": "領域の名前を入力してください",
+    "regionXStartRange": "X 軸の開始は 0 から 100 の間で指定してください",
+    "regionYStartRange": "Y 軸の開始は 0 から 100 の間で指定してください",
+    "regionXEndRange": "X 軸の終了は 0 から 100 の間で指定してください",
+    "regionYEndRange": "Y 軸の終了は 0 から 100 の間で指定してください",
+    "regionXOrder": "X 軸の開始は、X 軸の終了より小さい値にしてください",
+    "regionYOrder": "Y 軸の開始は、Y 軸の終了より小さい値にしてください",
+    "storagePermissionTitle": "ストレージの権限",
+    "storagePermissionMessage": "バックアップファイルを保存したり読み込んだりするには、FreeKiosk にストレージへのアクセスが必要です。",
+    "askLater": "後で確認する",
+    "cancel": "キャンセル",
+    "backupStorageDenied": "ストレージの権限が拒否されました",
+    "backupBuildFailed": "バックアップを作成できませんでした",
+    "backupNotFound": "バックアップファイルが見つかりません",
+    "backupInvalid": "バックアップファイルの形式が正しくありません",
+    "backupInvalidMissing": "バックアップファイルの形式が正しくありません。バージョンまたは設定がありません。",
+    "fileNotFound": "ファイルが見つかりません",
+    "pinLockedRetry": "失敗した回数が多すぎます。{{minutes}} 分後にもう一度お試しください。",
+    "pinLocked15": "失敗した回数が多すぎます。15 分間ロックされます。",
+    "pinIncorrect": "PIN が違います",
+    "pinVerifyError": "PIN の確認中にエラーが発生しました",
+    "cloudCannotReach": "サーバーに接続できません",
+    "cloudEnrollFailed": "登録に失敗しました",
+    "cloudKeystoreFailed": "この端末は、クラウドの認証情報を Android Keystore に保存できませんでした。登録はキャンセルされました。",
+    "dayAbbr": {
+      "0": "日",
+      "1": "月",
+      "2": "火",
+      "3": "水",
+      "4": "木",
+      "5": "金",
+      "6": "土"
     }
   },
   "setup": {
