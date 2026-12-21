@@ -19,10 +19,14 @@ jest.mock('../src/utils/CloudSyncService', () => ({
     getCredentials: jest.fn(() => Promise.resolve(null)),
     enroll: jest.fn(() => Promise.resolve({ success: false, error: 'test' })),
   },
+  // This fork's helpers, read by AdvancedTab next to CloudSyncService
+  enrollmentDeviceInfo: jest.fn(() => ({})),
+  cloudErrorText: jest.fn((error?: string) => error),
 }));
 
 import AdvancedTab from '../src/screens/settings/tabs/AdvancedTab';
 import { CloudSyncService } from '../src/utils/CloudSyncService';
+import { DEFAULT_CLOUD_URL } from '../src/config/features';
 
 const props = {
   displayMode: 'webview',
@@ -72,7 +76,8 @@ describe('Advanced > Cloud with a scanned code', () => {
     // "Enroll" in the dialog enrolls with the scanned token, not with the fields' earlier state.
     const enroll = alert.mock.calls[0][2].find((b: { text: string }) => b.text === 'advanced.cloud.enroll');
     await act(async () => enroll.onPress());
-    expect(CloudSyncService.enroll).toHaveBeenCalledWith('https://cloud.freekiosk.app', 'A1B2C3', expect.any(Object));
+    // This fork's default server, the website of cloud/
+    expect(CloudSyncService.enroll).toHaveBeenCalledWith(DEFAULT_CLOUD_URL, 'A1B2C3', expect.any(Object));
   });
 
   it('uses the server address the code carries', async () => {
