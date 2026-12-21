@@ -6,3 +6,8 @@
 id = "GHSA-fc5q-39xc-vjpf"
 effectiveUntil = 2026-12-31T00:00:00Z
 reason = "picomatch up to 4.0.7: ReDoS when the caller passes a crafted glob pattern, no fixed version yet (last_affected 4.0.7). Only in build tools: Metro and Jest through react-native (package-lock.json), vite and other dev dependencies (cloud/package-lock.json). None of the 979 source files of the Android JS bundle comes from picomatch, micromatch or anymatch, the API image prunes dev dependencies, and our code never calls it, so the patterns are our own. When a fix is out, force it with `overrides`. Written 18/11/2026."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+effectiveUntil = 2027-03-31T00:00:00Z
+reason = "glob up to 14.0.5: an absolute `ignore` pattern is silently dropped when the root/cwd path contains braces. Only glob 7.2.3 in build and test tools: react-native and @react-native/codegen (codegen during the Android build), jest 29 (jest-config, jest-runtime, @jest/reporters, test-exclude) and rimraf 3 (package-lock.json); cloud/package-lock.json has no glob. Nothing in the Android JS bundle or the API image uses it, and those tools pass our own paths without braces. Forcing glob 14 breaks them: rimraf 3 and test-exclude call glob with a callback, which glob 9 and later dropped, so the call never returns. No react-native or jest release depends on glob 14.0.6 yet; when one does, upgrade. Written 21/12/2026."
