@@ -49,11 +49,14 @@ const props = {
   kioskEnabled: false,
 } as any;
 
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+
 const render = async (extra: object) => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(<AdvancedTab {...props} {...extra} />);
   });
+  mounted.push(renderer);
   return renderer;
 };
 
@@ -63,7 +66,14 @@ describe('Advanced > Cloud with a scanned code', () => {
     alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     (CloudSyncService.enroll as jest.Mock).mockClear();
   });
-  afterEach(() => alert.mockRestore());
+  afterEach(async () => {
+    // The REST API and MQTT sections poll every 5 s: left mounted, they go on polling while the
+    // same worker runs its next test file, and that file fails.
+    await act(async () => {
+      mounted.splice(0).forEach((renderer) => renderer.unmount());
+    });
+    alert.mockRestore();
+  });
 
   it('fills the token and asks to enroll at once, on the default cloud', async () => {
     const renderer = await render({ cloudPrefill: { token: 'A1B2C3' } });
