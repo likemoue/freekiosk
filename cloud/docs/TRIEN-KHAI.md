@@ -260,15 +260,16 @@ cd /opt/freekiosk/cloud && sh deploy/update.sh
 
 Script kéo `main`, build image gắn tag theo commit (`freekiosk-manager-api:<commit>`, cũng gắn `latest`) rồi khởi động
 lại. Ảnh nền ghim theo phiên bản và digest trong `deploy/Dockerfile` và `compose.yaml`; Dependabot mở PR nâng hằng tuần.
-Quay lui về bản trước, khi image của nó còn trên máy (`docker images freekiosk-manager-api`):
+Khi bản mới đã khỏe, script xóa image của các bản cũ, chỉ giữ bản đang chạy và bản ngay trước. Quay lui về bản ngay trước
+(`docker images freekiosk-manager-api` cho biết commit của nó):
 
 ```bash
-cd /opt/freekiosk/cloud && IMAGE_TAG=<commit cũ> docker compose up -d --no-build
+cd /opt/freekiosk/cloud && IMAGE_TAG=<commit trước> docker compose up -d --no-build
 ```
 
-Quay lui không hoàn lại migration đã chạy: bản cũ phải đọc được cơ sở dữ liệu mới, nếu không thì khôi phục bản sao lưu
-(mục dưới). Migration chạy tự động trước khi API khởi động. Tablet không bị ảnh hưởng trong lúc cập nhật: chúng tiếp tục
-chạy, và báo cáo lại khi máy chủ lên.
+Muốn lùi xa hơn một bản thì phải build lại từ commit đó. Quay lui không hoàn lại migration đã chạy: bản cũ phải đọc được
+cơ sở dữ liệu mới, nếu không thì khôi phục bản sao lưu (mục dưới). Migration chạy tự động trước khi API khởi động. Tablet
+không bị ảnh hưởng trong lúc cập nhật: chúng tiếp tục chạy, và báo cáo lại khi máy chủ lên.
 
 **Cập nhật ứng dụng trên tablet:** tăng `versionCode` trong `android/app/build.gradle`, build bản `assembleRelease` rồi tải
 lên mục **Ứng dụng (APK)**. Sau đó nhấn **Cài đặt** để đẩy xuống từng máy hoặc cả nhóm, hoặc trên tablet vào **Nâng cao**,
