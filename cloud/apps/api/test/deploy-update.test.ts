@@ -27,7 +27,10 @@ const refuse = (message) => {
 const [name] = args.slice(-1);
 const services = ['migrate', 'api', 'web'];
 if (args[0] === 'tag') state.images.push(name);
-else if (args[0] === 'inspect') console.log(name ? state.running : refuse('no such object'));
+else if (args[0] === 'inspect') {
+  if (!name) refuse('no such object');
+  console.log(state.broken && args.join(' ').includes('.State.Health.Status') ? '' : state.running);
+}
 else if (args[0] === 'image' && args[1] === 'ls')
   console.log(state.images.filter((image) => image.split(':')[0] === name).map((image) => image.split(':')[1]).join('\\n'));
 else if (args[0] === 'image' && args[1] === 'rm') {
@@ -56,7 +59,7 @@ describe('deploy/update.sh removes the images of old versions', { skip: process.
   });
   afterEach(() => rmSync(home, { recursive: true }));
 
-  function update(state: { images: string[]; running?: string; unhealthy?: boolean; inUse?: string }) {
+  function update(state: { images: string[]; running?: string; broken?: boolean; unhealthy?: boolean; inUse?: string }) {
     const file = join(home, 'state.json');
     writeFileSync(file, JSON.stringify(state));
     const { status, stdout, stderr } = spawnSync('sh', ['deploy/update.sh'], {
@@ -89,6 +92,16 @@ describe('deploy/update.sh removes the images of old versions', { skip: process.
       assert.equal(result.status, 0, result.output);
       assert.deepEqual(result.images, images(OLDER, PREVIOUS, NEW, 'latest').sort(), String(running));
     }
+  });
+
+  it('removes nothing when the running version is broken, so the last good one is still there', () => {
+    const result = update({
+      images: images(OLDER, PREVIOUS, 'latest'),
+      running: `freekiosk-manager-api:${PREVIOUS}`,
+      broken: true,
+    });
+    assert.equal(result.status, 0, result.output);
+    assert.deepEqual(result.images, images(OLDER, PREVIOUS, NEW, 'latest').sort());
   });
 
   it('removes nothing when the new version does not start', () => {

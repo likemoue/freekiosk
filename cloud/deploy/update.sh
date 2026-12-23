@@ -12,8 +12,10 @@ git pull --ff-only
 IMAGE_TAG=$(git rev-parse --short=12 HEAD)
 export IMAGE_TAG
 
-# Tag của bản đang chạy, đọc trước khi thay: cập nhật xong thì đây là bản để quay lui
-previous=$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -aq api)" 2>/dev/null) || previous=
+# Tag của bản đang chạy, đọc trước khi thay: cập nhật xong thì đây là bản để quay lui. Bản đang hỏng thì không tính, để
+# bản tốt trước nó không bị xóa
+healthy_image='{{if eq .State.Health.Status "healthy"}}{{.Config.Image}}{{end}}'
+previous=$(docker inspect -f "$healthy_image" "$(docker compose ps -aq api)" 2>/dev/null) || previous=
 previous=${previous##*:}
 
 # --pull: lấy bản vá mới nhất của ảnh nền đã ghim (cùng digest thì không tải lại)
@@ -30,8 +32,9 @@ docker compose up -d
 echo "Đang chạy image tag $IMAGE_TAG"
 docker compose ps
 
-# `up` chờ API khỏe rồi mới xong, nên tới đây mới xóa image cũ. Không rõ bản để quay lui (lần đầu, deploy lại đúng bản
-# đang chạy, container tạo từ latest) thì giữ hết. Không --force: image còn container dùng thì Docker không cho xóa.
+# `up` chờ API khỏe rồi mới xong, nên tới đây mới xóa image cũ. Không rõ bản để quay lui (lần đầu, bản trước bị hỏng,
+# deploy lại đúng bản đang chạy, container tạo từ latest) thì giữ hết. Không --force: image còn container dùng thì Docker
+# không cho xóa.
 case "$previous" in
   "" | "$IMAGE_TAG" | *[!0-9a-f]*) exit 0 ;;
 esac
