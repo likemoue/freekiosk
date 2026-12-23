@@ -1,7 +1,7 @@
 name: freekiosk-manager
 
 # deploy/update.sh builds the images tagged with the commit (IMAGE_TAG) and also as latest;
-# going back is IMAGE_TAG=<older commit> docker compose up -d --no-build
+# going back is IMAGE_TAG=<previous commit> docker compose up -d --no-build: only that version is kept
 
 x-hardening: &hardening
   init: true
