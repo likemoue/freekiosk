@@ -184,6 +184,7 @@ Current patches:
 - `package.json`, `fast-xml-parser@<5.12.1` (GHSA-gh4j-gqv2-49f6, GHSA-474x-hrwr-fgx4, GHSA-7cfw-w2rf-f3jc): `@react-native-community/cli` 20.0 asks for 4.x, 20.1 and later for 5. Autolinking reads `AndroidManifest.xml` with it, and `npx react-native config` gave the same output with 5.12.
 - `cloud/package.json`, `debug@>=4.0.0 <4.3.1` (GHSA-gxpj-cx7g-858c): `adbkit-apkreader` 3.2.0 asks for `~4.1.1`, on the server.
 - `cloud/package.json`, `effect@<3.22.1` (CVE-2026-121707, ReDoS): `@prisma/config` 7.10.1 pins 3.20.0, and the `prisma` CLI it comes with stays in the API image as a peer of `@prisma/client`.
+- `cloud/package.json`, `es-toolkit@<1.53.1` (GHSA-mc5p-3gj7-h877, code injection through the options of `template`): `@nestjs/swagger` 12.1.0 pins 1.52.0; 12.2.0 asks for 1.53.2. It runs on the server, but swagger imports the `es-toolkit/compat` functions it needs one by one, and `template` is not one of them.
 - `cloud/package.json`, `mysql2@<3.25.0` (GHSA-f763-mv98-7rv9, SQL injection when a MySQL server runs with `NO_BACKSLASH_ESCAPES`): the `prisma` CLI 7.10.1 pins 3.24.4. The website only uses PostgreSQL and never loads it.
 
 The API image (`cloud/deploy/Dockerfile`, stage `api`) drops the npm, corepack and yarn of the Node image: the server runs `node` alone, and npm bundles an undici and a brace-expansion of its own that Trivy flags.
